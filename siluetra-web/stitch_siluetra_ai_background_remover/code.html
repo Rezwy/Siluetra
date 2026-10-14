@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"background":"#fbf8ff","surface-dim":"#dad9e5","tertiary":"#00624c","tertiary-container":"#007d62","inverse-primary":"#cabeff","on-primary":"#ffffff","on-tertiary-fixed":"#002117","primary-container":"#7065a8","surface-container-high":"#e8e7f3","surface-container-lowest":"#ffffff","secondary":"#605599","on-primary-container":"#f5efff","on-surface":"#1a1b24","primary-fixed":"#e6deff","secondary-container":"#beb2fd","primary":"#574d8e","surface-container":"#eeecf9","secondary-fixed-dim":"#cabeff","on-tertiary":"#ffffff","surface-tint":"#605597","secondary-fixed":"#e6deff","surface-container-highest":"#e2e1ee","surface-bright":"#fbf8ff","outline":"#797581","primary-fixed-dim":"#cabeff","on-primary-fixed-variant":"#483d7d","on-error-container":"#93000a","on-tertiary-fixed-variant":"#00513e","on-tertiary-container":"#c0ffe6","on-secondary-container":"#4c4184","outline-variant":"#c9c4d1","inverse-surface":"#2f3039","on-background":"#1a1b24","inverse-on-surface":"#f1effc","on-secondary-fixed-variant":"#483d7f","surface-container-low":"#f4f2ff","on-error":"#ffffff","surface":"#fbf8ff","on-secondary":"#ffffff","on-surface-variant":"#484550","error-container":"#ffdad6","error":"#ba1a1a","surface-variant":"#e2e1ee","tertiary-fixed":"#93f5d3","on-secondary-fixed":"#1c0d51","on-primary-fixed":"#1c0e50","tertiary-fixed-dim":"#77d8b8"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"gutter":"1.5rem","margin":"2rem","space-md":"1rem","space-xs":"0.25rem","margin-mobile":"1rem","gutter-mobile":"1rem","space-sm":"0.5rem","space-xl":"2.5rem","space-lg":"1.5rem"},"fontFamily":{"label-sm":["JetBrains Mono"],"headline-md":["Space Grotesk"],"display-mobile":["Space Grotesk"],"display":["Space Grotesk"],"headline-sm":["Space Grotesk"],"label-md":["JetBrains Mono"],"body-md":["Inter"],"body-sm":["Inter"],"headline-lg-mobile":["Space Grotesk"],"headline-lg":["Space Grotesk"],"body-lg":["Inter"]},"fontSize":{"label-sm":["0.6875rem",{"lineHeight":"0.9375rem","letterSpacing":"0.04em","fontWeight":"500"}],"headline-md":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.01em","fontWeight":"500"}],"display-mobile":["2.25rem",{"lineHeight":"2.75rem","letterSpacing":"-0.02em","fontWeight":"600"}],"display":["3.5rem",{"lineHeight":"4rem","letterSpacing":"-0.03em","fontWeight":"600"}],"headline-sm":["1.25rem",{"lineHeight":"1.75rem","letterSpacing":"-0.005em","fontWeight":"500"}],"label-md":["0.8125rem",{"lineHeight":"1.125rem","letterSpacing":"0.02em","fontWeight":"500"}],"body-md":["0.9375rem",{"lineHeight":"1.5rem","fontWeight":"400"}],"body-sm":["0.8125rem",{"lineHeight":"1.25rem","fontWeight":"400"}],"headline-lg-mobile":["1.75rem",{"lineHeight":"2.25rem","letterSpacing":"-0.015em","fontWeight":"600"}],"headline-lg":["2.25rem",{"lineHeight":"2.75rem","letterSpacing":"-0.02em","fontWeight":"600"}],"body-lg":["1.125rem",{"lineHeight":"1.75rem","fontWeight":"400"}]}}}}</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><header class="fixed top-0 w-full z-50 bg-surface/90 backdrop-blur-md border-b border-outline-variant"><div class="h-16 max-w-7xl mx-auto px-margin flex items-center justify-between"><a class="flex items-center gap-space-sm group" data-path="overview" href="#"><div class="w-8 h-8 flex items-center justify-center"><svg class="w-7 h-7 text-primary" fill="none" viewbox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><rect class="opacity-50 group-hover:opacity-80 transition-opacity" height="16" rx="4" stroke="currentColor" stroke-width="1.5" width="16" x="4" y="4"></rect><path class="text-primary-container" d="M12 12C12 10.8954 12.8954 10 14 10H22C24.2091 10 26 11.7909 26 14V22C26 24.2091 24.2091 26 22 26C16.4772 26 12 21.5228 12 16V12Z" fill="none" stroke="currentColor" stroke-width="1.75"></path></svg></div><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface">Siluetra</span></a><div class="flex items-center gap-space-lg"><nav class="hidden md:flex items-center gap-space-lg" data-active-classes="text-on-surface font-headline-sm"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="features" href="#">Features</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="api-reference" href="#">API</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="showcase" href="#">Showcase</a></nav><div class="flex items-center gap-space-sm pl-space-sm"><a class="inline-flex items-center justify-center bg-primary-container text-on-primary-container font-label-md text-label-md px-space-md py-space-xs rounded-lg hover:bg-primary hover:text-on-primary transition-all shadow-[0_1px_3px_rgba(32,33,42,0.06)] active:scale-[0.98]" data-path="get-started" href="#">Get Started</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]"><div class="flex flex-col w-full">
+<div class="w-full max-w-7xl mx-auto px-margin py-space-xl flex flex-col items-center">
+<!-- Headline Section -->
+<div class="text-center max-w-3xl flex flex-col items-center">
+<div class="inline-flex items-center gap-space-xs px-2.5 py-1 rounded-full bg-surface-container border border-outline-variant/40 mb-space-md">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Sub-pixel Neural Matting 4.2</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg md:font-display md:text-display text-on-surface tracking-tight leading-[1.08] m-0">
+        Every detail, beautifully separated.
+      </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mt-space-md max-w-2xl leading-relaxed">
+        Siluetra removes image backgrounds while preserving fine edges, flyaway hair strands, and delicate translucent materials at full-resolution fidelity.
+      </p>
+</div>
+<!-- Main Studio Workspace Card -->
+<div class="w-full max-w-5xl mt-space-xl bg-surface-container-lowest rounded-full p-4 sm:p-6 md:p-8 shadow-[0_8px_30px_rgba(32,33,42,0.06)] border border-outline-variant/60 flex flex-col gap-space-lg">
+<!-- 1. Top Utility Strip -->
+<div class="flex flex-wrap items-center justify-between gap-space-md pb-space-sm border-b border-outline-variant/30">
+<!-- Left: Active File Info -->
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-10 h-10 rounded-lg bg-surface-container flex-shrink-0 overflow-hidden border border-outline-variant/50 relative">
+<img class="w-full h-full object-cover" data-alt="High precision studio ceramic coffee mug photograph on polished ash oak table with subtle morning daylight and soft gradient shadow" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC9gR7_sm1Pxx9u_3RZ2cPupC4JEl-vD4qQSebhRme_FSJg5xnK4gyCFdjKWkpB-F5YoX3QBKZMde8i8MKYcdcjSWfH7NcY82QedwHxdTrB-DuysyjqnKHYfRfCVOmibKkI1v2xXeJhzwYknwl_nUcvaZaIrG09QscJ_vYaucJcmxmQW0UaJk6x30ZGmjViDZpzuo2zBzskW2RQrEL1M8exzMxYhGo6QwZb4aHODX9VcC6L3UCw16qS"/>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-body-md text-body-md font-medium text-on-surface truncate max-w-[210px] sm:max-w-xs">ceramic_sculpture_4k.png</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container font-label-sm text-label-sm text-on-surface-variant">4K RGBA</span>
+</div>
+<div class="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant/80">
+<span>3840 × 2160 px</span>
+<span>•</span>
+<span>4.2 MB</span>
+<span>•</span>
+<button class="text-primary hover:text-primary-container transition-colors inline-flex items-center gap-0.5" id="change-img-btn" type="button">
+                Change
+                <span class="text-[9px] px-1 bg-surface-container-high rounded text-on-surface-variant">Esc</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Middle: Model Mode Switcher -->
+<div class="inline-flex p-1 bg-surface-container rounded-lg border border-outline-variant/40" role="tablist">
+<button class="mode-tab px-3 py-1.5 rounded-DEFAULT font-label-md text-label-md transition-all text-on-surface bg-surface-container-lowest shadow-sm" data-mode="standard" type="button">
+            Standard Matte
+          </button>
+<button class="mode-tab px-3 py-1.5 rounded-DEFAULT font-label-md text-label-md transition-all text-on-surface-variant hover:text-on-surface" data-mode="hair" type="button">
+            Hair &amp; Fiber
+          </button>
+<button class="mode-tab px-3 py-1.5 rounded-DEFAULT font-label-md text-label-md transition-all text-on-surface-variant hover:text-on-surface" data-mode="glass" type="button">
+            Glass &amp; Caustics
+          </button>
+</div>
+<!-- Right: Primary Separation Trigger -->
+<div class="flex items-center gap-space-sm">
+<button class="h-10 px-4 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md shadow-sm transition-all flex items-center gap-2 active:scale-[0.98]" id="reprocess-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">auto_fix_high</span>
+<span>Reprocess</span>
+</button>
+<div class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm border border-outline-variant/30" id="status-pill">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+<span>Refining edges • 99.8%</span>
+</div>
+</div>
+</div>
+<!-- 2. Interactive Split Comparison Viewport -->
+<div class="relative w-full h-[460px] md:h-[500px] rounded-xl overflow-hidden select-none border border-outline-variant/50 bg-[#16171d]" id="canvas-container">
+<!-- Matte Background Layer (Right Side / Canvas canvas base) -->
+<div class="absolute inset-0 w-full h-full bg-[#1b1c24] transition-colors duration-200" id="matte-canvas-bg" style="background-image: linear-gradient(45deg, #121319 25%, transparent 25%), linear-gradient(-45deg, #121319 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #121319 75%), linear-gradient(-45deg, transparent 75%, #121319 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px;">
+<!-- Processed Transparent Mug Render -->
+<div class="absolute inset-0 w-full h-full flex items-center justify-center p-8 pointer-events-none">
+<img class="max-h-full max-w-full object-contain filter drop-shadow-2xl" data-alt="Photorealistic studio ceramic handmade modern designer coffee cup, perfectly isolated background cutout with pristine translucent glazed ceramic rim, sub-pixel edge definition, clean alpha channel, floating on empty workspace" id="processed-img" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCHdLUAYVc37FUYvS82yNUEAWo-oyTXEYpityJWRbIrLU7qwgyQtMdzlT9sonkYNj9axHjIKm7adrHeg_NVGEfSXWj8OqfWM82CO52cr5W7kJnXKCsQNsql1TM5de64DKcPFEaN0WQ_1qPgSkG3ed2_oFRxh95IRklHlcJ93IGD1hexTTibgl2-W4qRAzoRQAlEYyXrx3nvfdENt0raMogJcMg3jWMUZ52hd5-GBS5DbxhV6A8ulVyo"/>
+</div>
+<!-- Alpha Mask High-Contrast Overlay (Toggled via HUD) -->
+<div class="absolute inset-0 w-full h-full bg-black pointer-events-none opacity-0 transition-opacity duration-150 mix-blend-screen" id="alpha-mask-overlay">
+<div class="w-full h-full flex items-center justify-center p-8">
+<svg class="max-h-full max-w-full" fill="none" viewbox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+<path d="M120 140C120 120 135 100 160 100H240C265 100 280 120 280 140V240C280 275 255 300 220 300H180C145 300 120 275 120 240V140Z" fill="white"></path>
+<path d="M280 150H295C315 150 325 165 325 185C325 210 310 225 280 225" stroke="white" stroke-linecap="round" stroke-width="26"></path>
+</svg>
+</div>
+</div>
+</div>
+<!-- Before Layer (Original Photo with Clipping Rect) -->
+<div class="absolute inset-0 w-full h-full overflow-hidden pointer-events-none transition-none" id="split-layer-before" style="clip-path: inset(0 48% 0 0);">
+<div class="relative w-full h-full bg-surface-dim">
+<img class="absolute inset-0 w-full h-full object-cover" data-alt="Studio photograph of a designer speckled ceramic coffee mug on a warm Scandinavian white oak tabletop with natural morning sun lighting and soft organic room background" id="original-img" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBU-SEC0BKqAIfMEppU_o0CMxfZIhHxKY4I8XYdmQ9dpSZAMMS3w7T6l5JKI-oQ15t0DTaNgkUDzGW_OSW3cneD1NshvkWbTFkPwlkKst-zTUsOREcjhc46fgYKhz9AADGRHyfnqIfL0pT0xpKveVqWVVC7fU6DyFu5LrZMqORAZ3WCjKGpTQQKUjc4J8MfWrMEAJEnQR2bggySqL1eJ1jfZBMQsw8uJTQHy0D26XlSzEex3vGiZhGz"/>
+<!-- Original Source Watermark Tag -->
+<div class="absolute top-4 left-4 bg-inverse-surface/85 backdrop-blur-md px-3 py-1 rounded-md text-inverse-on-surface font-label-sm text-label-sm flex items-center gap-1.5 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+              Original (RGBA)
+            </div>
+</div>
+</div>
+<!-- After Result Badge (Top Right) -->
+<div class="absolute top-4 right-4 bg-inverse-surface/85 backdrop-blur-md px-3 py-1 rounded-md text-inverse-on-surface font-label-sm text-label-sm flex items-center gap-1.5 shadow-sm pointer-events-none">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+          Siluetra Lossless Matte
+        </div>
+<!-- Interactive Divider Handle -->
+<div class="absolute top-0 bottom-0 w-0.5 bg-surface-container-lowest shadow-[0_0_12px_rgba(0,0,0,0.5)] cursor-ew-resize flex items-center justify-center pointer-events-auto" id="split-divider" style="left: 52%;">
+<div class="w-8 h-8 -ml-3.5 rounded-full bg-surface-container-lowest border border-outline-variant shadow-md flex items-center justify-center text-primary transition-transform hover:scale-105 active:scale-95">
+<span class="material-symbols-outlined text-[18px]">drag_handle</span>
+</div>
+</div>
+<!-- Viewport Floating Floating Inspector Strip -->
+<div class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-inverse-surface/90 backdrop-blur-md p-1.5 rounded-lg border border-outline/30 flex items-center gap-2 shadow-lg text-inverse-on-surface">
+<!-- Background Mode Selection -->
+<div class="flex items-center gap-1 pr-2 border-r border-outline/30">
+<button class="bg-switcher-btn w-6 h-6 rounded bg-[#16171d] ring-1 ring-primary flex items-center justify-center" data-bg="checker" title="Dark Transparency Checkerboard" type="button">
+<span class="material-symbols-outlined text-[13px] text-inverse-on-surface">grid_view</span>
+</button>
+<button class="bg-switcher-btn w-6 h-6 rounded bg-white flex items-center justify-center opacity-70 hover:opacity-100" data-bg="white" title="Pure White Background" type="button">
+<span class="w-3 h-3 rounded-full bg-white"></span>
+</button>
+<button class="bg-switcher-btn w-6 h-6 rounded bg-[#20212a] flex items-center justify-center opacity-70 hover:opacity-100" data-bg="slate" title="Studio Slate Background" type="button">
+<span class="w-3 h-3 rounded-full bg-[#20212a]"></span>
+</button>
+</div>
+<!-- Inspection Modes -->
+<div class="flex items-center gap-1 font-label-sm text-label-sm">
+<button class="px-2 py-1 rounded hover:bg-surface-container-highest/20 transition-colors flex items-center gap-1" id="toggle-zoom" type="button">
+<span class="material-symbols-outlined text-[15px]">zoom_in</span>
+<span>100%</span>
+</button>
+<button class="px-2 py-1 rounded hover:bg-surface-container-highest/20 transition-colors flex items-center gap-1 text-on-primary-container" id="toggle-mask" type="button">
+<span class="material-symbols-outlined text-[15px]">contrast</span>
+<span>Alpha View</span>
+</button>
+<button class="px-2 py-1 rounded hover:bg-surface-container-highest/20 transition-colors flex items-center gap-1" id="toggle-edge" type="button">
+<span class="material-symbols-outlined text-[15px]">grain</span>
+<span>0.18px Edge</span>
+</button>
+</div>
+</div>
+</div>
+<!-- 3. Action & Delivery Bar -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-space-md pt-space-xs">
+<!-- Processing Telemetry -->
+<div class="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
+<span>Matte resolved in <strong class="text-on-surface font-medium">0.42s</strong></span>
+<span>•</span>
+<span>99.8% alpha confidence</span>
+<span class="hidden md:inline">•</span>
+<span class="hidden md:inline">Halo suppression: Active</span>
+</div>
+<!-- Action Export Buttons -->
+<div class="flex items-center gap-space-sm w-full sm:w-auto justify-end">
+<button class="h-10 px-4 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md border border-outline-variant/60 flex items-center gap-1.5 transition-colors" id="copy-clipboard-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+<span>Copy PNG</span>
+</button>
+<button class="h-10 px-5 rounded-lg bg-tertiary hover:bg-tertiary-container text-on-tertiary font-label-md text-label-md shadow-md flex items-center gap-2.5 transition-all hover:shadow-lg active:scale-[0.98]" id="download-full-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">download</span>
+<span>Download PNG</span>
+<span class="px-1.5 py-0.5 rounded bg-black/20 text-on-tertiary font-label-sm text-label-sm">3.8 MB Lossless</span>
+</button>
+</div>
+</div>
+<!-- 4. Dropzone & Sample Library Drawer -->
+<div class="border-t border-outline-variant/30 pt-space-md flex flex-col md:flex-row items-center justify-between gap-space-md">
+<!-- Fast Dropzone Strip -->
+<div class="w-full md:w-3/5 p-4 rounded-xl border border-dashed border-outline-variant hover:border-primary-container bg-surface-container-low/60 flex items-center gap-space-md transition-colors cursor-pointer group" id="drop-area">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary group-hover:scale-105 transition-transform flex-shrink-0">
+<span class="material-symbols-outlined text-[22px]">cloud_upload</span>
+</div>
+<div class="flex flex-col min-w-0">
+<p class="font-body-md text-body-md text-on-surface font-medium">
+              Drag &amp; drop an image here, or <span class="text-primary underline">browse</span>
+</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">
+              Supports full-res PNG, JPG, WEBP • Sub-pixel alpha up to 64MB
+            </p>
+</div>
+<input accept="image/*" class="hidden" id="file-uploader" type="file"/>
+</div>
+<!-- Sample Switchers -->
+<div class="flex flex-col items-start md:items-end gap-1.5 w-full md:w-auto">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Try with a benchmark:</span>
+<div class="flex flex-wrap items-center gap-1.5">
+<button class="sample-pill px-2.5 py-1 rounded-md bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm border border-outline-variant/40 transition-colors" data-sample="mug" type="button">
+              Ceramic Mug
+            </button>
+<button class="sample-pill px-2.5 py-1 rounded-md bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm border border-outline-variant/40 transition-colors" data-sample="portrait" type="button">
+              Curly Hair Portrait
+            </button>
+<button class="sample-pill px-2.5 py-1 rounded-md bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm border border-outline-variant/40 transition-colors" data-sample="perfume" type="button">
+              Translucent Glass
+            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Editorial Proof / Technology Specs Matrix -->
+<div class="w-full max-w-5xl mt-space-xl grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<div class="p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm flex flex-col justify-between">
+<div>
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary mb-3">
+<span class="material-symbols-outlined text-[20px]">blur_on</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Sub-pixel Strand Matting</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">
+            Preserves flyaway human hair down to 0.12 pixels without halo artifacting or flat cutout outlines.
+          </p>
+</div>
+<div class="mt-4 pt-3 border-t border-outline-variant/30 flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>Continuous Alpha</span>
+<span class="text-tertiary font-medium">16-bit Precision</span>
+</div>
+</div>
+<div class="p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm flex flex-col justify-between">
+<div>
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary mb-3">
+<span class="material-symbols-outlined text-[20px]">opacity</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Caustic &amp; Glass Translucency</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">
+            Disentangles refractive glassware, tinted liquids, and delicate shadow falls from cluttered backgrounds.
+          </p>
+</div>
+<div class="mt-4 pt-3 border-t border-outline-variant/30 flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>Refraction Guard</span>
+<span class="text-tertiary font-medium">Specular Preserved</span>
+</div>
+</div>
+<div class="p-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm flex flex-col justify-between">
+<div>
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary mb-3">
+<span class="material-symbols-outlined text-[20px]">speed</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Zero Cloud Bottleneck</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">
+            Ultra-fast inference via WebGPU engine with sub-500ms separation on native desktop hardware.
+          </p>
+</div>
+<div class="mt-4 pt-3 border-t border-outline-variant/30 flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>Latency</span>
+<span class="text-tertiary font-medium">~420ms avg</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function () {
+    const container = document.getElementById('canvas-container');
+    const divider = document.getElementById('split-divider');
+    const beforeLayer = document.getElementById('split-layer-before');
+    let isDragging = false;
+
+    function updateSplit(clientX) {
+      if (!container || !divider || !beforeLayer) return;
+      const rect = container.getBoundingClientRect();
+      let offsetX = clientX - rect.left;
+      if (offsetX < 10) offsetX = 10;
+      if (offsetX > rect.width - 10) offsetX = rect.width - 10;
+      const percent = (offsetX / rect.width) * 100;
+      divider.style.left = percent + '%';
+      beforeLayer.style.clipPath = `inset(0 ${100 - percent}% 0 0)`;
+    }
+
+    if (divider && container) {
+      divider.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        e.preventDefault();
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        updateSplit(e.clientX);
+      });
+
+      // Touch events for tablets
+      divider.addEventListener('touchstart', (e) => {
+        isDragging = true;
+      }, { passive: true });
+
+      window.addEventListener('touchend', () => {
+        isDragging = false;
+      });
+
+      window.addEventListener('touchmove', (e) => {
+        if (!isDragging || !e.touches[0]) return;
+        updateSplit(e.touches[0].clientX);
+      }, { passive: true });
+    }
+
+    // Background Mode Switchers
+    const bgButtons = document.querySelectorAll('.bg-switcher-btn');
+    const matteCanvas = document.getElementById('matte-canvas-bg');
+    bgButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        bgButtons.forEach(b => b.classList.remove('ring-1', 'ring-primary', 'opacity-100'));
+        btn.classList.add('ring-1', 'ring-primary', 'opacity-100');
+        const mode = btn.dataset.bg;
+        if (!matteCanvas) return;
+        if (mode === 'white') {
+          matteCanvas.style.backgroundImage = 'none';
+          matteCanvas.style.backgroundColor = '#FFFFFF';
+        } else if (mode === 'slate') {
+          matteCanvas.style.backgroundImage = 'none';
+          matteCanvas.style.backgroundColor = '#1E2028';
+        } else {
+          matteCanvas.style.backgroundColor = '#1b1c24';
+          matteCanvas.style.backgroundImage = 'linear-gradient(45deg, #121319 25%, transparent 25%), linear-gradient(-45deg, #121319 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #121319 75%), linear-gradient(-45deg, transparent 75%, #121319 75%)';
+        }
+      });
+    });
+
+    // Mask View Toggle
+    const toggleMaskBtn = document.getElementById('toggle-mask');
+    const maskOverlay = document.getElementById('alpha-mask-overlay');
+    let maskActive = false;
+    if (toggleMaskBtn && maskOverlay) {
+      toggleMaskBtn.addEventListener('click', () => {
+        maskActive = !maskActive;
+        maskOverlay.style.opacity = maskActive ? '1' : '0';
+        toggleMaskBtn.classList.toggle('text-on-primary-container', maskActive);
+        toggleMaskBtn.classList.toggle('bg-surface-container-highest/30', maskActive);
+      });
+    }
+
+    // Zoom Toggle (Micro Interaction)
+    const toggleZoomBtn = document.getElementById('toggle-zoom');
+    const processedImg = document.getElementById('processed-img');
+    const originalImg = document.getElementById('original-img');
+    let isZoomed = false;
+    if (toggleZoomBtn && processedImg && originalImg) {
+      toggleZoomBtn.addEventListener('click', () => {
+        isZoomed = !isZoomed;
+        processedImg.style.transform = isZoomed ? 'scale(1.4)' : 'scale(1)';
+        processedImg.style.transition = 'transform 0.2s ease-out';
+        originalImg.style.transform = isZoomed ? 'scale(1.4)' : 'scale(1)';
+        originalImg.style.transition = 'transform 0.2s ease-out';
+        toggleZoomBtn.querySelector('span:last-child').textContent = isZoomed ? '140%' : '100%';
+      });
+    }
+
+    // Reprocess Animation State
+    const reprocessBtn = document.getElementById('reprocess-btn');
+    const statusPill = document.getElementById('status-pill');
+    if (reprocessBtn) {
+      reprocessBtn.addEventListener('click', () => {
+        const originalText = reprocessBtn.innerHTML;
+        reprocessBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span><span>Processing…</span>';
+        reprocessBtn.disabled = true;
+        if (statusPill) statusPill.classList.remove('hidden');
+
+        setTimeout(() => {
+          reprocessBtn.innerHTML = originalText;
+          reprocessBtn.disabled = false;
+        }, 850);
+      });
+    }
+
+    // Dropzone upload trigger
+    const dropArea = document.getElementById('drop-area');
+    const fileUploader = document.getElementById('file-uploader');
+    if (dropArea && fileUploader) {
+      dropArea.addEventListener('click', () => fileUploader.click());
+    }
+
+    // Copy to clipboard notification
+    const copyBtn = document.getElementById('copy-clipboard-btn');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const originalHtml = copyBtn.innerHTML;
+        copyBtn.innerHTML = '<span class="material-symbols-outlined text-tertiary text-[18px]">check</span><span>Copied PNG!</span>';
+        setTimeout(() => {
+          copyBtn.innerHTML = originalHtml;
+        }, 1600);
+      });
+    }
+
+    // Sample selection
+    const sampleButtons = document.querySelectorAll('.sample-pill');
+    sampleButtons.forEach(pill => {
+      pill.addEventListener('click', () => {
+        sampleButtons.forEach(p => p.classList.remove('bg-primary-container', 'text-on-primary-container'));
+        pill.classList.add('bg-primary-container', 'text-on-primary-container');
+      });
+    });
+
+  })();
+</script></main><footer class="w-full border-t border-outline-variant bg-surface"><div class="max-w-7xl mx-auto px-margin py-space-lg flex flex-col md:flex-row items-center justify-between gap-space-md font-body-sm text-body-sm text-on-surface-variant"><div class="flex flex-wrap items-center gap-space-sm text-center md:text-left"><span class="text-on-surface">© 2025 Siluetra Inc.</span><span class="text-outline">•</span><span class="text-on-surface-variant">Sub-pixel neural alpha matting.</span></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-md font-label-sm text-label-sm"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="terms" href="#">Terms</a><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="privacy" href="#">Privacy</a><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="api-docs" href="#">API Docs</a></div><div class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container border border-outline-variant font-label-sm text-label-sm text-tertiary"><span class="w-1.5 h-1.5 rounded-full bg-tertiary-container animate-pulse"></span>Neural Engine v4.2 • Operational</div></div></div></footer></body></html>

@@ -1,0 +1,5 @@
+# Only deployment tools and contract-test dependencies run on the local computer.
+# Model dependencies are installed inside Modal's Python 3.12 image.
+modal==1.6.1
+fastapi==0.143.0
+Pillow==12.3.0
