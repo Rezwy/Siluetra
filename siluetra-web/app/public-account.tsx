@@ -1,0 +1,90 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+export default function PublicAccount({ onAuthChange, quotaLimits, processing }: {
+  onAuthChange: (signedIn: boolean) => void;
+  quotaLimits: { perAccount: number; global: number };
+  processing: boolean;
+}) {
+  const [email, setEmail] = useState<string | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const requestVersion = useRef(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const url = new URL(window.location.href);
+    const authError = url.searchParams.has("auth_error");
+    if (authError) {
+      url.searchParams.delete("auth_error");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+    async function refresh() {
+      const version = ++requestVersion.current;
+      try {
+        const response = await fetch("/api/session", { cache: "no-store", signal: controller.signal });
+        const data = await response.json();
+        if (version !== requestVersion.current) return;
+        if (!response.ok) throw new Error(data.message || "Tidak dapat memeriksa akun.");
+        if (authError) setMessage("Login Google belum berhasil. Coba lagi dari tombol di bawah.");
+        const signedIn = data.authenticated === true;
+        setEmail(signedIn ? data.email : null);
+        onAuthChange(signedIn);
+      } catch (error) {
+        if (controller.signal.aborted || version !== requestVersion.current) return;
+        setEmail(null);
+        onAuthChange(false);
+        setMessage(error instanceof Error ? error.message : "Tidak dapat memeriksa akun. Muat ulang halaman.");
+      } finally {
+        if (!controller.signal.aborted && version === requestVersion.current) setChecking(false);
+      }
+    }
+    void refresh();
+    window.addEventListener("focus", refresh);
+    return () => { controller.abort(); window.removeEventListener("focus", refresh); };
+  }, [onAuthChange]);
+
+  async function signIn() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/auth/google", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok || typeof data.url !== "string") throw new Error(data.message || "Tidak dapat memulai login Google.");
+      window.location.assign(data.url);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Tidak dapat menghubungi layanan. Coba lagi.");
+      setBusy(false);
+    }
+  }
+
+  async function signOut() {
+    setBusy(true);
+    requestVersion.current++;
+    setMessage("");
+    try {
+      const response = await fetch("/api/session", { method: "DELETE" });
+      if (!response.ok) throw new Error("Gagal keluar. Coba lagi.");
+      setEmail(null);
+      onAuthChange(false);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Gagal keluar. Coba lagi.");
+    } finally { setBusy(false); }
+  }
+
+  return <>
+    <div>
+      <h2 id="beta-title">Akun Siluetra</h2>
+      <p>Masuk dengan Google untuk memproses foto. Maksimal {quotaLimits.perAccount} percobaan per akun dan {quotaLimits.global} percobaan bersama setiap 24 jam. Percobaan yang diterima tetap dihitung jika proses gagal atau dibatalkan.</p>
+    </div>
+    <div className="access-session">
+      {email && <span>{email}</span>}
+      <button type="button" disabled={checking || busy || processing} onClick={email ? signOut : signIn}>
+        {checking ? "Memeriksa akun..." : busy ? "Mohon tunggu..." : email ? "Keluar" : "Masuk dengan Google"}
+      </button>
+    </div>
+    {message && <p className="access-message" role="status">{message}</p>}
+  </>;
+}

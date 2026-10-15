@@ -1,13 +1,24 @@
 import { identifyCode, issueSession, sameOrigin, sessionCookie, sessionIdentity } from "@/lib/beta-access";
 import { admit, limitedResponse } from "@/lib/usage-limits";
+import { publicAccessConfigured, publicAccessEnabled } from "@/lib/access-mode";
+import { createRouteAuthClient } from "@/lib/supabase-server";
+import { verifiedGoogleAccount } from "@/lib/supabase-auth";
 
 function reply(body: object, status = 200, cookie?: string) {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...(cookie ? { "Set-Cookie": cookie } : {}) } });
+  return Response.json(body, { status, headers: { "Cache-Control": "private, no-store", ...(cookie ? { "Set-Cookie": cookie } : {}) } });
 }
 export async function GET(request: Request) {
+  if (publicAccessEnabled()) {
+    if (!publicAccessConfigured()) return reply({ message: "Login Google belum tersedia." }, 503);
+    try {
+      const account = await verifiedGoogleAccount(await createRouteAuthClient());
+      return reply({ authenticated: Boolean(account), mode: "public", email: account?.email ?? null });
+    } catch { return reply({ message: "Tidak dapat memeriksa akun. Coba lagi." }, 503); }
+  }
   return reply({ authenticated: Boolean(sessionIdentity(request)) });
 }
 export async function POST(request: Request) {
+  if (publicAccessEnabled()) return reply({ message: "Gunakan akun Siluetra." }, 405);
   if (!sameOrigin(request)) return reply({ message: "Permintaan tidak diizinkan." }, 403);
   if (!request.headers.get("content-type")?.startsWith("application/json")) return reply({ message: "Gunakan JSON." }, 415);
   try {
@@ -38,5 +49,14 @@ export async function POST(request: Request) {
 }
 export async function DELETE(request: Request) {
   if (!sameOrigin(request)) return reply({ message: "Permintaan tidak diizinkan." }, 403);
+  if (publicAccessEnabled()) {
+    if (!publicAccessConfigured()) return reply({ message: "Login Google belum tersedia." }, 503);
+    try {
+      const client = await createRouteAuthClient();
+      const { error } = await client.auth.signOut({ scope: "local" });
+      if (error) return reply({ message: "Gagal keluar. Coba lagi." }, 503);
+      return reply({ authenticated: false });
+    } catch { return reply({ message: "Gagal keluar. Coba lagi." }, 503); }
+  }
   return reply({ authenticated: false }, 200, sessionCookie("", process.env.NODE_ENV === "production"));
 }

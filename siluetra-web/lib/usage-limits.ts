@@ -55,11 +55,15 @@ function limit(name: string, fallback: number, maximum: number) {
 }
 export function inferenceRules(identity: string): Rule[] {
   const id = createHash("sha256").update(identity).digest("hex");
+  const limits = publicQuotaLimits();
   return [
     { key: `siluetra:user-minute:${id}`, limit: 2, seconds: 60 },
-    { key: `siluetra:user-day:${id}`, limit: limit("SILUETRA_USER_DAILY_LIMIT", 10, 100), seconds: 86400 },
-    { key: "siluetra:global-day", limit: limit("SILUETRA_GLOBAL_DAILY_LIMIT", 30, 1000), seconds: 86400 },
+    { key: `siluetra:user-day:${id}`, limit: limits.perAccount, seconds: 86400 },
+    { key: "siluetra:global-day", limit: limits.global, seconds: 86400 },
   ];
+}
+export function publicQuotaLimits() {
+  return { perAccount: limit("SILUETRA_USER_DAILY_LIMIT", 10, 100), global: limit("SILUETRA_GLOBAL_DAILY_LIMIT", 30, 1000) };
 }
 export async function acquireInference(): Promise<{ release: (() => Promise<void>) | null; retryAfter: number }> {
   const key = "siluetra:inference-lease";
