@@ -5,7 +5,7 @@ import { siteUrl } from "@/lib/site-url";
 export const metadata: Metadata = { title: "Privasi & bantuan — Siluetra", description: "Cara Siluetra memproses foto, menyimpan sesi beta, dan membatasi pemakaian layanan.", ...(siteUrl() ? { alternates: { canonical: "/privasi" } } : {}) };
 
 export default function Privacy() {
-  const support = process.env.SILUETRA_SUPPORT_EMAIL;
+  const support = process.env.SILUETRA_SUPPORT_EMAIL || "siluetrasupports@gmail.com";
   return <main className="privacy-page">
     <Link href="/">← Kembali ke Siluetra</Link>
     <h1>Foto Anda dan cara kami memprosesnya.</h1>
