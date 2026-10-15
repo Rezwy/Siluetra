@@ -392,10 +392,10 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
       </a>
       <header className="site-header">
         <a className="brand" href="#top" aria-label="Siluetra, kembali ke atas">
-          <span className="brand-mark">
-            <span />
-            <span />
-          </span>
+          <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+            <defs><mask id="siluetra-brand-cut"><rect width="64" height="64" fill="white" /><path d="M12 41 53 23" stroke="black" strokeWidth="4" /></mask></defs>
+            <path fill="currentColor" mask="url(#siluetra-brand-cut)" d="M49 10H28C4 10 4 37 28 37h9c9 0 9 10 0 10H15v11h22c24 0 24-32 0-32h-9c-9 0-9-5 0-5h21Z" />
+          </svg>
           <span>Siluetra</span>
         </a>
         <nav aria-label="Navigasi utama">
