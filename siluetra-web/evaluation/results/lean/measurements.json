@@ -1,0 +1,52 @@
+[
+  {
+    "id": "astronaut",
+    "label": "lean",
+    "status": 200,
+    "totalMs": 22407,
+    "instance": "a38fc8bd3627",
+    "invocation": 1,
+    "modelLoadMs": 5109,
+    "serverTiming": "inference;dur=11135"
+  },
+  {
+    "id": "chelsea",
+    "label": "lean",
+    "status": 200,
+    "totalMs": 11708,
+    "instance": "a38fc8bd3627",
+    "invocation": 2,
+    "modelLoadMs": 5109,
+    "serverTiming": "inference;dur=11355"
+  },
+  {
+    "id": "coffee",
+    "label": "lean",
+    "status": 200,
+    "totalMs": 12015,
+    "instance": "a38fc8bd3627",
+    "invocation": 3,
+    "modelLoadMs": 5109,
+    "serverTiming": "inference;dur=10396"
+  },
+  {
+    "id": "camera",
+    "label": "lean",
+    "status": 200,
+    "totalMs": 11533,
+    "instance": "a38fc8bd3627",
+    "invocation": 4,
+    "modelLoadMs": 5109,
+    "serverTiming": "inference;dur=10179"
+  },
+  {
+    "id": "glass",
+    "label": "lean",
+    "status": 200,
+    "totalMs": 11803,
+    "instance": "a38fc8bd3627",
+    "invocation": 5,
+    "modelLoadMs": 5109,
+    "serverTiming": "inference;dur=10258"
+  }
+]

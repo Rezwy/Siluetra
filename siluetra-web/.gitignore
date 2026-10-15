@@ -38,6 +38,7 @@ yarn-error.log*
 backend/.venv/
 __pycache__/
 *.pyc
+evaluation/vendor/*.whl
 
 # vercel
 .vercel

@@ -1,0 +1,14 @@
+{
+  "result": {
+    "type": "object",
+    "value": {
+      "incomplete": [
+        "color-contrast"
+      ],
+      "scrollWidth": 330,
+      "url": "/",
+      "viewport": 330,
+      "violations": []
+    }
+  }
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "astronaut-mask.png",
+    "maxAlphaDifference": 0,
+    "differentPixels": 0
+  },
+  {
+    "id": "camera-mask.png",
+    "maxAlphaDifference": 0,
+    "differentPixels": 0
+  },
+  {
+    "id": "chelsea-mask.png",
+    "maxAlphaDifference": 0,
+    "differentPixels": 0
+  },
+  {
+    "id": "coffee-mask.png",
+    "maxAlphaDifference": 0,
+    "differentPixels": 0
+  },
+  {
+    "id": "glass-mask.png",
+    "maxAlphaDifference": 1,
+    "differentPixels": 8
+  }
+]

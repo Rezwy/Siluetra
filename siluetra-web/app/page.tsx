@@ -2,7 +2,9 @@
 /* eslint-disable @next/next/no-img-element -- previews use local object URLs from user uploads */
 
 import { useEffect, useRef, useState } from "react";
-import { applyAlphaMask } from "@/lib/alpha-mask";
+import { composePng } from "@/lib/compose-png";
+import { imageHeaderSize, assertImageSize, MAX_FILE_BYTES } from "@/lib/image-limits";
+import Link from "next/link";
 
 type Stage = "demo" | "selected" | "processing" | "complete" | "error";
 type Backdrop = "checker" | "white" | "slate";
@@ -52,6 +54,11 @@ async function getBase64(img: HTMLImageElement): Promise<string> {
 }
 
 export default function Home() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [accessCode, setAccessCode] = useState("");
+  const [accessMessage, setAccessMessage] = useState("Masukkan kode undangan untuk mulai memproses.");
+  const [accessBusy, setAccessBusy] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [originalUrl, setOriginalUrl] = useState(demoOriginal);
   const [resultUrl, setResultUrl] = useState(demoResult);
@@ -61,6 +68,9 @@ export default function Home() {
   const [split, setSplit] = useState(52);
   const [backdrop, setBackdrop] = useState<Backdrop>("checker");
   const [dragging, setDragging] = useState(false);
+  const [dropActive, setDropActive] = useState(false);
+  const dropDepth = useRef(0);
+  const downloadLink = useRef<HTMLAnchorElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const originalObject = useRef<string | null>(null);
@@ -73,32 +83,78 @@ export default function Home() {
     if (resultObject.current) URL.revokeObjectURL(resultObject.current);
   }, []);
 
-  function chooseFile(next: File) {
-    if (activeRequest.current) return;
-    if (!["image/png", "image/jpeg", "image/webp"].includes(next.type)) {
-      setStage("error"); setStatus("Format belum didukung. Gunakan PNG, JPG, atau WEBP."); return;
-    }
-    if (next.size > 64 * 1024 * 1024) {
-      setStage("error"); setStatus("Ukuran gambar melebihi 64 MB."); return;
-    }
-    if (originalObject.current) URL.revokeObjectURL(originalObject.current);
-    if (resultObject.current) URL.revokeObjectURL(resultObject.current);
-    const url = URL.createObjectURL(next);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/session", { cache: "no-store", signal: controller.signal })
+      .then(response => response.json()).then(data => {
+        setAuthenticated(data.authenticated === true);
+        if (data.authenticated === true) setAccessMessage("");
+      }).catch(() => {});
+    return () => controller.abort();
+  }, []);
+  useEffect(() => {
+    if (stage !== "processing") return;
+    const started = Date.now();
+    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [stage]);
+  async function signIn(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAccessBusy(true);
+    try {
+      const response = await fetch("/api/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: accessCode }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Tidak dapat masuk.");
+      setAuthenticated(true); setAccessCode(""); setAccessMessage("");
+    } catch (error) { setAccessMessage(error instanceof Error ? error.message : "Tidak dapat menghubungi layanan."); }
+    finally { setAccessBusy(false); }
+  }
+  async function signOut() {
+    setAccessBusy(true);
+    try {
+      const response = await fetch("/api/session", { method: "DELETE" });
+      if (!response.ok) throw new Error();
+      setAuthenticated(false); setAccessMessage("Anda sudah keluar.");
+    } catch { setAccessMessage("Gagal keluar. Coba lagi."); }
+    finally { setAccessBusy(false); }
+  }
+  function cancelProcessing() {
+    activeRequest.current?.abort(); activeRequest.current = null;
+    imageVersion.current++;
+    setStage("selected"); setStatus("Permintaan dibatalkan. Proses di server mungkin masih berjalan dan tetap dihitung dalam kuota.");
+  }
+  async function chooseFile(next: File) {
+    if (activeRequest.current) { setStatus("Batalkan permintaan sebelum mengganti gambar."); return; }
     const version = ++imageVersion.current;
-    originalObject.current = url; resultObject.current = null;
-    setOriginalUrl(url); setResultUrl(""); setFile(next); setDimensions("");
-    setStage("selected"); setStatus("Gambar siap diproses."); setSplit(52);
-    loadImage(url).then(img => {
+    setDimensions(""); setFile(null); setStage("selected"); setStatus("Memeriksa gambar...");
+    let url: string | undefined;
+    try {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(next.type)) throw new Error("Format belum didukung. Gunakan PNG, JPG, atau WEBP.");
+      if (next.size > MAX_FILE_BYTES) throw new Error("Ukuran gambar melebihi 32 MB.");
+      imageHeaderSize(new Uint8Array(await next.slice(0, 256 * 1024).arrayBuffer()), next.type);
       if (version !== imageVersion.current) return;
-      if (img.naturalWidth * img.naturalHeight > 40_000_000) {
-        setFile(null); setStage("error"); setStatus("Gambar melebihi 40 megapiksel. Pilih gambar yang lebih kecil."); return;
-      }
+      url = URL.createObjectURL(next);
+      const img = await loadImage(url);
+      assertImageSize(img.naturalWidth, img.naturalHeight);
+      if (version !== imageVersion.current) return;
+      if (originalObject.current) URL.revokeObjectURL(originalObject.current);
+      if (resultObject.current) URL.revokeObjectURL(resultObject.current);
+      originalObject.current = url; resultObject.current = null;
+      setOriginalUrl(url); setResultUrl(""); setFile(next);
       setDimensions(`${img.naturalWidth} × ${img.naturalHeight} px`);
-    }).catch(() => {
+      setStage("selected"); setStatus("Gambar siap diproses."); setSplit(52);
+    } catch (error) {
       if (version !== imageVersion.current) return;
-      setFile(null);
-      setStage("error"); setStatus("Gambar tidak dapat dibuka. Pilih berkas lain.");
-    });
+      resetDemo();
+      setStage("error"); setStatus(error instanceof Error ? error.message : "Gambar tidak dapat dibuka.");
+    } finally {
+      if (url && originalObject.current !== url) URL.revokeObjectURL(url);
+    }
+  }
+  function selectFiles(files: FileList | null) {
+    if (!files?.length) return;
+    if (files.length > 1) { setStatus("Pilih satu gambar setiap kali unggah."); return; }
+    void chooseFile(files[0]);
   }
   function resetDemo() {
     activeRequest.current?.abort();
@@ -112,11 +168,11 @@ export default function Home() {
     setStage("demo"); setStatus("Contoh hasil — unggah foto Anda untuk mulai."); setDimensions("");
   }
   async function processImage() {
-    if (!file || !dimensions || activeRequest.current) return;
+    if (!authenticated || !file || !dimensions || activeRequest.current) return;
     const controller = new AbortController();
     const version = imageVersion.current;
     activeRequest.current = controller;
-    setStage("processing"); setStatus("Menyiapkan gambar...");
+    setElapsed(0); setStage("processing"); setStatus("Menyiapkan gambar...");
     try {
       const original = await loadImage(originalUrl);
       const image_base64 = await getBase64(original);
@@ -128,35 +184,25 @@ export default function Home() {
         body: JSON.stringify({ image_base64 }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(190_000)]),
       });
-      const data: { status?: string; message?: string; mask_base64?: string; mask_mime?: string; mask_channel?: string } = await response.json();
+      if (response.status === 401) setAuthenticated(false);
+      const data: { status?: string; message?: string; mask_base64?: string; mask_mime?: string; mask_channel?: string; retry_after?: number } = await response.json();
+      if (response.status === 429 && typeof data.retry_after === "number") {
+        throw new Error(`${data.message || "Batas permintaan tercapai."} Coba lagi dalam sekitar ${Math.max(1, Math.ceil(data.retry_after / 60))} menit.`);
+      }
       if (version !== imageVersion.current) return;
       if (!response.ok || data.status !== "success" || !data.mask_base64 || data.mask_mime !== "image/png" || data.mask_channel !== "luminance") throw new Error(data.message || "Hasil pemrosesan tidak valid.");
-      setStatus("Menyusun PNG resolusi penuh...");
+      setStatus("Menyusun PNG pada dimensi asli...");
       const mask = await loadImage(`data:image/png;base64,${data.mask_base64}`);
       if (version !== imageVersion.current) return;
       const inferenceScale = Math.min(1, 1024 / Math.max(original.naturalWidth, original.naturalHeight));
       if (mask.naturalWidth !== Math.max(1, Math.round(original.naturalWidth * inferenceScale)) ||
           mask.naturalHeight !== Math.max(1, Math.round(original.naturalHeight * inferenceScale))) throw new Error("Ukuran mask tidak cocok dengan gambar.");
-      const canvas = document.createElement("canvas");
-      canvas.width = original.naturalWidth; canvas.height = original.naturalHeight;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (!ctx) throw new Error("Canvas tidak tersedia.");
-      ctx.drawImage(original, 0, 0);
-      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const maskCanvas = document.createElement("canvas");
-      maskCanvas.width = canvas.width; maskCanvas.height = canvas.height;
-      const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
-      if (!maskCtx) throw new Error("Mask tidak dapat diproses.");
-      maskCtx.drawImage(mask, 0, 0, canvas.width, canvas.height);
-      const alpha = maskCtx.getImageData(0, 0, canvas.width, canvas.height).data;
-      applyAlphaMask(pixels.data, alpha);
-      ctx.putImageData(pixels, 0, 0);
-      const blob = await toBlob(canvas, "image/png");
+      const blob = await composePng(original, mask, controller.signal);
       if (version !== imageVersion.current) return;
       const url = URL.createObjectURL(blob);
       if (resultObject.current) URL.revokeObjectURL(resultObject.current);
       resultObject.current = url; setResultUrl(url); setStage("complete");
-      setStatus(`Selesai. PNG ${canvas.width} × ${canvas.height} px siap diunduh.`);
+      setStatus(`Selesai. PNG ${original.naturalWidth} × ${original.naturalHeight} px siap diunduh.`);
     } catch (error) {
       if (version !== imageVersion.current || controller.signal.aborted) return;
       setStage("error"); setStatus(error instanceof DOMException && error.name === "TimeoutError" ? "Pemrosesan terlalu lama. Silakan coba lagi." : error instanceof Error ? error.message : "Pemrosesan gagal. Coba lagi.");
@@ -167,47 +213,65 @@ export default function Home() {
   function updateSplit(x: number) {
     if (!preview.current) return;
     const rect = preview.current.getBoundingClientRect();
-    setSplit(Math.max(2, Math.min(98, (x - rect.left) / rect.width * 100)));
+    setSplit(Math.max(0, Math.min(100, (x - rect.left) / rect.width * 100)));
   }
+  useEffect(() => {
+    if (stage === "complete") downloadLink.current?.focus();
+  }, [stage]);
   const hasResult = stage === "demo" || stage === "complete";
   return <div className="site-shell">
+    <a className="skip-link" href="#workspace">Lewati navigasi, ke ruang kerja</a>
     <header className="site-header">
       <a className="brand" href="#top" aria-label="Siluetra, kembali ke atas"><span className="brand-mark"><span/><span/></span><span>Siluetra</span></a>
-      <nav aria-label="Navigasi utama"><a href="#features">Features</a><a href="#api">API</a><a href="#showcase">Showcase</a><a className="nav-cta" href="#workspace">Get Started <Icon name="arrow" size={15}/></a></nav>
+      <nav aria-label="Navigasi utama"><a href="#features">Fitur</a><a href="#showcase">Pratinjau</a><a className="nav-cta" href="#upload">Mulai <Icon name="arrow" size={15}/></a></nav>
     </header>
     <main id="top">
       <section className="hero" aria-labelledby="hero-title">
-        <p className="hero-kicker"><span className="live-dot"/> Creative image workspace</p>
-        <h1 id="hero-title">Every detail, beautifully<br className="desktop-break"/> separated.</h1>
-        <p className="hero-description">Siluetra removes image backgrounds while preserving fine edges, flyaway hair, and delicate materials at full resolution.</p>
+        <p className="hero-kicker"><span className="live-dot"/> Ruang kerja gambar · Beta terbatas</p>
+        <h1 id="hero-title">Subjek Anda.<br className="desktop-break"/> Tanpa latar.</h1>
+        <p className="hero-description">Hapus latar foto dan unduh PNG transparan pada dimensi aslinya. Periksa hasilnya sebelum digunakan.</p>
       </section>
-      <section className="workspace" id="workspace" aria-label="Ruang kerja Siluetra">
+      <section className="beta-access" aria-labelledby="beta-title">
+        <div><h2 id="beta-title">Akses beta terbatas</h2><p>Demo dapat dicoba tanpa masuk. Pemrosesan foto memerlukan kode undangan.</p></div>
+        {authenticated ? <div className="access-session"><span>Akses aktif</span><button type="button" onClick={signOut} disabled={accessBusy || stage === "processing"}>Keluar</button></div> : <form onSubmit={signIn}><label htmlFor="beta-code">Kode akses</label><div className="access-fields"><input id="beta-code" type="password" autoComplete="off" value={accessCode} maxLength={256} required onChange={event => setAccessCode(event.target.value)}/><button disabled={accessBusy}>{accessBusy ? "Memeriksa..." : "Masuk"}</button></div></form>}
+        {accessMessage && <p className="access-message" role="status">{accessMessage}</p>}
+      </section>
+      <section className="workspace" id="workspace" tabIndex={-1} aria-label="Ruang kerja Siluetra">
         <div className="workspace-top">
           <div className="file-summary">
-            <div className="file-thumb"><img src={originalUrl} alt="Pratinjau gambar asli"/></div>
+            <div className="file-thumb"><img src={originalUrl} alt="" draggable={false}/></div>
             <div className="file-copy"><div className="file-name-row"><strong>{file?.name ?? "ceramic_studio_demo.jpg"}</strong><span className="format-tag">{file ? file.type.split("/")[1].toUpperCase() : "DEMO"}</span></div><small>{dimensions || (file ? "Membaca dimensi..." : "Contoh interaktif")} {file && `· ${file.size < 104858 ? `${Math.round(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1)} MB`}`}</small></div>
-            {file && <button className="text-button" onClick={resetDemo}>Change ×</button>}
+            {file && <button className="text-button" onClick={resetDemo}>Ganti gambar ×</button>}
           </div>
-          <div className="mode-tabs" aria-label="Kualitas ekspor"><span className="mode-active">Standard Matte</span><span>Fine edges</span><span>Full resolution</span></div>
+          <p className="export-spec">PNG transparan · Dimensi asli</p>
         </div>
         <div className="workspace-actions">
-          <button className="process-button" onClick={processImage} disabled={!file || !dimensions || stage === "processing"}><Icon name="sparkle" size={17}/>{stage === "processing" ? "Processing..." : file ? stage === "complete" ? "Reprocess image" : "Remove background" : "Upload an image to begin"}</button>
-          <span className={`status-chip ${stage === "error" ? "status-error" : ""}`} role="status"><span className={stage === "processing" ? "mini-spinner" : "status-dot"}/>{status}</span>
+          <button className="process-button" onClick={processImage} disabled={!authenticated || !file || !dimensions || stage === "processing"}><Icon name="sparkle" size={17}/>{stage === "processing" ? "Memproses..." : file ? stage === "complete" ? "Proses ulang" : "Hapus latar" : "Unggah gambar untuk mulai"}</button>
+          {stage === "processing" && <button type="button" className="text-button" onClick={cancelProcessing}>Batalkan permintaan</button>}
+          <span className={`status-chip ${stage === "error" ? "status-error" : ""}`} role={stage === "error" ? "alert" : "status"} aria-atomic="true"><span className={stage === "processing" ? "mini-spinner" : "status-dot"}/>{status}</span>{stage === "processing" && <span className="elapsed-time" aria-hidden="true">{elapsed} dtk</span>}
         </div>
-        <div className={`preview-frame ${file ? "user-image" : ""}`} id="showcase" ref={preview} onPointerDown={e => { if (hasResult && !(e.target instanceof HTMLButtonElement)) { e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); updateSplit(e.clientX); } }} onPointerMove={e => { if (dragging) updateSplit(e.clientX); }} onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)}>
+        <div className={`preview-frame ${file ? "user-image" : ""}`} id="showcase" ref={preview} onPointerDown={e => { if (hasResult && e.pointerType !== "touch" && !(e.target instanceof Element && e.target.closest("button,input,a"))) { e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); updateSplit(e.clientX); } }} onPointerMove={e => { if (dragging) updateSplit(e.clientX); }} onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)}>
           <div className={`result-layer backdrop-${backdrop}`}>{hasResult ? <img className="result-image" src={resultUrl} alt="Gambar dengan latar belakang transparan"/> : <div className="preview-pending"><Icon name={stage === "processing" ? "sparkle" : "upload"} size={32}/><span>{stage === "processing" ? "Memproses gambar Anda" : "Hasil transparan akan muncul di sini"}</span></div>}</div>
           <div className="original-layer" style={{ clipPath: `inset(0 ${hasResult ? 100 - split : 0}% 0 0)` }}><img src={originalUrl} alt="Gambar sebelum latar dihapus"/></div>
-          {stage === "processing" && <div className="processing-cover"><span className="mini-spinner"/>Memproses gambar Anda...</div>}
-          <span className="preview-label label-original"><span className="label-dot gray"/>Original</span>
-          <span className="preview-label label-result"><span className="label-dot green"/>{hasResult ? "Transparent PNG" : "Result preview"}</span>
-          {hasResult && <><div className="split-line" style={{ left: `${split}%` }}><span className="split-handle">↔</span></div><input className="split-range" type="range" min="2" max="98" value={Math.round(split)} onChange={e => setSplit(Number(e.target.value))} aria-label="Geser perbandingan sebelum dan sesudah"/></>}
-          <div className="canvas-toolbar" onPointerDown={e => e.stopPropagation()} aria-label="Latar pratinjau"><span>Preview on</span><button type="button" className={`swatch swatch-checker ${backdrop === "checker" ? "selected" : ""}`} onClick={() => setBackdrop("checker")} aria-label="Latar kotak transparan" aria-pressed={backdrop === "checker"}><Icon name="grid" size={13}/></button><button type="button" className={`swatch swatch-white ${backdrop === "white" ? "selected" : ""}`} onClick={() => setBackdrop("white")} aria-label="Latar putih" aria-pressed={backdrop === "white"}/><button type="button" className={`swatch swatch-slate ${backdrop === "slate" ? "selected" : ""}`} onClick={() => setBackdrop("slate")} aria-label="Latar gelap" aria-pressed={backdrop === "slate"}/></div>
+          {stage === "processing" && <div className="processing-cover" aria-hidden="true"><span className="mini-spinner"/>Memproses gambar Anda... {elapsed} dtk</div>}
+          <span className="preview-label label-original"><span className="label-dot gray"/>Asli</span>
+          <span className="preview-label label-result"><span className="label-dot green"/>{hasResult ? "PNG transparan" : "Pratinjau hasil"}</span>
+          {hasResult && <><div className="split-line" style={{ left: `${split}%` }}><span className="split-handle">↔</span></div></>}
+          <div className="canvas-toolbar" onPointerDown={e => e.stopPropagation()} role="group" aria-label="Latar pratinjau"><span>Latar pratinjau</span><button type="button" className={`swatch swatch-checker ${backdrop === "checker" ? "selected" : ""}`} onClick={() => setBackdrop("checker")} aria-label="Latar kotak transparan" aria-pressed={backdrop === "checker"}><Icon name="grid" size={13}/></button><button type="button" className={`swatch swatch-white ${backdrop === "white" ? "selected" : ""}`} onClick={() => setBackdrop("white")} aria-label="Latar putih" aria-pressed={backdrop === "white"}/><button type="button" className={`swatch swatch-slate ${backdrop === "slate" ? "selected" : ""}`} onClick={() => setBackdrop("slate")} aria-label="Latar gelap" aria-pressed={backdrop === "slate"}/></div>
         </div>
-        <div className="delivery-row"><div className="delivery-note"><span className="delivery-icon"><Icon name="check" size={17}/></span><span>{stage === "complete" ? "Background removed" : stage === "demo" ? "Live comparison preview" : "Ready for processing"}<small>{stage === "complete" ? dimensions : stage === "demo" ? "Drag the divider to inspect the edge" : "PNG output preserves the original dimensions"}</small></span></div><div className="delivery-buttons">{stage === "demo" ? <span className="demo-notice">Sample preview</span> : hasResult ? <a className="download-button" href={resultUrl} download={`Siluetra_${file?.name.replace(/\.[^.]+$/, "") || "result"}.png`}><Icon name="download" size={17}/> Download full-resolution PNG</a> : <button className="download-button disabled" disabled><Icon name="download" size={17}/> Download full-resolution PNG</button>}</div></div>
-        <div className="upload-row"><div className="dropzone" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const next = e.dataTransfer.files[0]; if (next) chooseFile(next); }}><span className="upload-icon"><Icon name="upload" size={22}/></span><div><strong>Drag & drop an image here, or <button type="button" onClick={() => fileInput.current?.click()}>browse</button></strong><small>PNG, JPG, WEBP · Up to 64 MB</small></div><input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Pilih gambar" onChange={e => { const next = e.target.files?.[0]; if (next) chooseFile(next); }}/></div><p className="upload-hint">Your image is processed only when you choose <strong>Remove background.</strong></p></div>
+        {hasResult && <div className="comparison-control"><label htmlFor="comparison">Bandingkan sebelum dan sesudah</label><input id="comparison" className="comparison-range" type="range" min="0" max="100" value={Math.round(split)} onChange={e => setSplit(Number(e.target.value))} aria-valuetext={`${Math.round(split)} persen gambar asli, ${100 - Math.round(split)} persen hasil transparan`}/><span aria-hidden="true">Asli ↔ Hasil</span></div>}
+        <p className="processing-note">Pemrosesan dapat memerlukan hingga 3 menit, terutama saat layanan baru aktif. Mask AI dihitung hingga 1024 px; ekspor mempertahankan dimensi asli. Rambut dan bahan transparan dapat memerlukan penyuntingan tambahan.</p>
+        <div className="delivery-row"><div className="delivery-note"><span className="delivery-icon"><Icon name="check" size={17}/></span><span>{stage === "complete" ? "Latar berhasil dihapus" : stage === "demo" ? "Contoh perbandingan" : "Ruang kerja gambar"}<small>{stage === "complete" ? dimensions : stage === "demo" ? "Geser pembatas untuk memeriksa tepi" : "PNG mempertahankan dimensi gambar asli"}</small></span></div><div className="delivery-buttons">{stage === "demo" ? <span className="demo-notice">Contoh demo</span> : hasResult ? <a ref={downloadLink} className="download-button" href={resultUrl} download={`Siluetra_${file?.name.replace(/\.[^.]+$/, "") || "result"}.png`}><Icon name="download" size={17}/> Unduh PNG dimensi asli</a> : <button className="download-button disabled" disabled><Icon name="download" size={17}/> Unduh PNG dimensi asli</button>}</div></div>
+        <div className="upload-row" id="upload"><div className={`dropzone ${dropActive ? "drop-active" : ""}`} role="group" aria-label="Area unggah satu gambar" aria-disabled={stage === "processing"}
+          onDragEnter={e => { e.preventDefault(); if (e.dataTransfer.types.includes("Files") && stage !== "processing") { dropDepth.current++; setDropActive(true); } }}
+          onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = stage === "processing" ? "none" : "copy"; }}
+          onDragLeave={e => { e.preventDefault(); dropDepth.current = Math.max(0, dropDepth.current - 1); if (!dropDepth.current) setDropActive(false); }}
+          onDrop={e => { e.preventDefault(); dropDepth.current = 0; setDropActive(false); selectFiles(e.dataTransfer.files); }}>
+          <span className="upload-icon"><Icon name="upload" size={22}/></span><div><strong>{dropActive ? "Lepaskan gambar untuk diunggah" : "Tarik gambar ke sini, atau "}<button type="button" disabled={stage === "processing"} onClick={() => fileInput.current?.click()}>pilih berkas</button></strong><small id="upload-limits">PNG, JPG, WEBP · Maks. 32 MB / 12 MP / sisi 8192 px</small></div>
+          <input ref={fileInput} type="file" tabIndex={-1} accept="image/png,image/jpeg,image/webp" aria-label="Pilih gambar" aria-describedby="upload-limits" disabled={stage === "processing"} onChange={e => { selectFiles(e.target.files); e.target.value = ""; }}/></div><p className="upload-hint">Foto dikirim untuk diproses saat Anda memilih <strong>Hapus latar.</strong> <Link href="/privasi">Cara foto Anda diproses</Link></p></div>
       </section>
-      <section className="features" id="features" aria-label="Keunggulan Siluetra"><article><span className="feature-glyph">✳</span><h2>Fine-edge clarity</h2><p>Keep small details visible around hair, fabric, and product contours.</p><span className="feature-foot">Precise alpha edges</span></article><article><span className="feature-glyph">◐</span><h2>True transparency</h2><p>Inspect the cutout on a checkerboard, white, or dark background.</p><span className="feature-foot">PNG with alpha channel</span></article><article id="api"><span className="feature-glyph">⌘</span><h2>Full-size export</h2><p>Compose the final mask against your original image dimensions.</p><span className="feature-foot">Original resolution</span></article></section>
+      <section className="features" id="features" aria-label="Keunggulan Siluetra"><article><span className="feature-glyph" aria-hidden="true">✳</span><h2>Periksa detail tepi</h2><p>Periksa rambut dan detail kecil pada hasil. Kualitas dapat berbeda untuk setiap foto.</p><span className="feature-foot">Hasil perlu diperiksa</span></article><article><span className="feature-glyph" aria-hidden="true">◐</span><h2>Transparansi PNG</h2><p>Bandingkan hasil pada latar kotak, putih, atau gelap sebelum mengunduh.</p><span className="feature-foot">PNG dengan kanal alfa</span></article><article><span className="feature-glyph" aria-hidden="true">⌘</span><h2>Ekspor dimensi asli</h2><p>Mask AI dihitung hingga 1024 px, lalu disesuaikan ke dimensi gambar asli.</p><span className="feature-foot">Dimensi asli dipertahankan</span></article></section>
     </main>
-    <footer className="site-footer"><span>© Siluetra</span><span>Made for the details that matter.</span><a href="#top">Back to top ↑</a></footer>
+    <footer className="site-footer"><span>© Siluetra</span><Link href="/privasi">Privasi & bantuan</Link><span>Ruang untuk subjek Anda.</span><a href="#top">Kembali ke atas ↑</a></footer>
   </div>;
 }

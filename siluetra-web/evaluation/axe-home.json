@@ -1,0 +1,21 @@
+{
+  "result": {
+    "type": "object",
+    "value": {
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "targets": [
+            [
+              "article:nth-child(2) > .feature-glyph[aria-hidden=\"true\"]"
+            ],
+            [
+              "article:nth-child(3) > .feature-glyph[aria-hidden=\"true\"]"
+            ]
+          ]
+        }
+      ],
+      "violations": []
+    }
+  }
+}

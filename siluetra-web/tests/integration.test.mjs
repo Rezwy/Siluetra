@@ -65,3 +65,14 @@ test("mask composition preserves RGB and source transparency, including soft edg
   assert.deepEqual([...original], [10, 20, 30, 0, 40, 50, 60, 64, 70, 80, 90, 0]);
   assert.throws(() => applyAlphaMask(original, new Uint8ClampedArray(4)));
 });
+
+test("quota gate runs only after validation and blocks inference without upstream fetch", async () => {
+  let checks = 0;
+  let fetches = 0;
+  const options = { endpoint, beforeInference: async () => { checks++; return Response.json({ message: "quota" }, { status: 429 }); }, fetchImpl: async () => { fetches++; return Response.json(success); } };
+  assert.equal((await proxyImage(request({ image_base64: "bad" }), options)).status, 400);
+  assert.equal(checks, 0);
+  assert.equal((await proxyImage(request(), options)).status, 429);
+  assert.equal(checks, 1);
+  assert.equal(fetches, 0);
+});

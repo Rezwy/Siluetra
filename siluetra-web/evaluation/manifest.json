@@ -1,0 +1,72 @@
+[
+  {
+    "id": "astronaut",
+    "file": "astronaut.png",
+    "license": "Public domain (NASA)",
+    "author": "NASA",
+    "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.19.3/skimage/data/astronaut.png",
+    "licenseEvidence": "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut",
+    "scenario": "portrait, hair, white fabric, equipment",
+    "sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5",
+    "inferenceDimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "chelsea",
+    "file": "chelsea.png",
+    "license": "CC0-1.0",
+    "author": "Stefan van der Walt",
+    "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.19.3/skimage/data/chelsea.png",
+    "licenseEvidence": "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.chelsea",
+    "scenario": "fur, whiskers, similar foreground/background color",
+    "sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+    "inferenceDimensions": [
+      451,
+      300
+    ]
+  },
+  {
+    "id": "coffee",
+    "file": "coffee.png",
+    "license": "CC0-1.0",
+    "author": "Rachel Michetti",
+    "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.19.3/skimage/data/coffee.png",
+    "licenseEvidence": "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.coffee",
+    "scenario": "cup, handle opening, saucer, cluttered tabletop",
+    "sha256": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7",
+    "inferenceDimensions": [
+      600,
+      400
+    ]
+  },
+  {
+    "id": "camera",
+    "file": "camera.png",
+    "license": "CC0-1.0",
+    "author": "Lav Varshney",
+    "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.19.3/skimage/data/camera.png",
+    "licenseEvidence": "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.camera",
+    "scenario": "person and tripod, grayscale, thin structures",
+    "sha256": "b0793d2adda0fa6ae899c03989482bff9a42d3d5690fc7e3648f2795d730c23a",
+    "inferenceDimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "id": "glass",
+    "file": "glass-original.jpg",
+    "license": "CC0-1.0",
+    "author": "The Metropolitan Museum of Art",
+    "source": "https://upload.wikimedia.org/wikipedia/commons/0/07/Wine_Glass_MET_DP234701.jpg",
+    "licenseEvidence": "https://commons.wikimedia.org/wiki/File:Wine_Glass_MET_DP234701.jpg",
+    "scenario": "transparent glass, fine stem, studio background",
+    "sha256": "d215980af44a7054fc3db4bcfbc585ecd23a6ec990fb624d3b93e7d782832cfe",
+    "inferenceDimensions": [
+      768,
+      1024
+    ]
+  }
+]

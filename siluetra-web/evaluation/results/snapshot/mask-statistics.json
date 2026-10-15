@@ -1,0 +1,41 @@
+[
+  {
+    "id": "astronaut",
+    "pixels": 262144,
+    "transparentFraction": 0.45537567138671875,
+    "opaqueFraction": 0.000965118408203125,
+    "softFraction": 0.5436592102050781,
+    "baselineMaxAlphaDifference": 0
+  },
+  {
+    "id": "chelsea",
+    "pixels": 135300,
+    "transparentFraction": 0.19019955654101994,
+    "opaqueFraction": 0.0003325942350332594,
+    "softFraction": 0.8094678492239468,
+    "baselineMaxAlphaDifference": 0
+  },
+  {
+    "id": "coffee",
+    "pixels": 240000,
+    "transparentFraction": 0.514525,
+    "opaqueFraction": 0.013579166666666666,
+    "softFraction": 0.47189583333333335,
+    "baselineMaxAlphaDifference": 0
+  },
+  {
+    "id": "camera",
+    "pixels": 262144,
+    "transparentFraction": 0.6248741149902344,
+    "opaqueFraction": 0.0067901611328125,
+    "softFraction": 0.3683357238769531,
+    "baselineMaxAlphaDifference": 0
+  },
+  {
+    "id": "glass",
+    "pixels": 786432,
+    "transparentFraction": 0.829315185546875,
+    "opaqueFraction": 1.2715657552083333e-06,
+    "softFraction": 0.17068354288736978
+  }
+]

@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { siteUrl } from "@/lib/site-url";
+
+export const metadata: Metadata = { title: "Privasi & bantuan — Siluetra", description: "Cara Siluetra memproses foto, menyimpan sesi beta, dan membatasi pemakaian layanan.", ...(siteUrl() ? { alternates: { canonical: "/privasi" } } : {}) };
+
+export default function Privacy() {
+  const support = process.env.SILUETRA_SUPPORT_EMAIL;
+  return <main className="privacy-page">
+    <Link href="/">← Kembali ke Siluetra</Link>
+    <h1>Foto Anda dan cara kami memprosesnya.</h1>
+    <p>Siluetra saat ini tersedia sebagai beta terbatas. Gunakan foto yang Anda miliki atau diizinkan untuk diproses. Periksa hasil sebelum menggunakannya.</p>
+    <h2>Foto yang dikirim</h2>
+    <p>Saat Anda memilih berkas, foto dibaca di browser. Saat memilih Hapus latar, browser mengirim salinan JPEG dengan sisi maksimal 1024 px ke server Siluetra, lalu ke layanan komputasi Modal. Salinan ini diperlukan untuk menghitung mask AI. Hasil disusun sebagai PNG pada dimensi asli di browser.</p>
+    <p>Kode aplikasi tidak menyimpan foto unggahan ke database atau penyimpanan berkas, dan tidak memasukkan foto atau mask ke log. Foto dan hasil tetap dapat berada di memori selama pemrosesan. Penyedia hosting dan Modal memiliki kebijakan serta log operasional sendiri; karena itu kami tidak menjanjikan bahwa seluruh jejak pemrosesan dihapus seketika.</p>
+    <h2>Sesi dan kuota</h2>
+    <p>Cookie sesi beta diperlukan untuk mengizinkan pemrosesan. Cookie ini bertahan hingga delapan jam, menggunakan HttpOnly dan SameSite=Strict, serta Secure saat dihosting pada produksi. Keluar menghapus cookie pada browser ini. Hubungi pengelola jika kode akses perlu dicabut atau diganti.</p>
+    <p>Penyimpanan kuota berisi pengenal penguji yang di-hash, penghitung pemakaian dan masa berlakunya. Server mencatat ID permintaan acak, status dan waktu proses. Kode akses, cookie dan foto tidak dimasukkan dalam log aplikasi. Masa simpan log hosting ditentukan oleh konfigurasi penyedia.</p>
+    <h2>Batas hasil dan pembatalan</h2>
+    <p>Ekspor mempertahankan dimensi asli, sementara detail mask dihitung hingga 1024 px. Rambut, kaca, bayangan dan detail kecil dapat menghasilkan pemisahan yang kurang tepat. Pembatalan menghentikan penantian di browser; proses komputasi yang sudah dimulai mungkin tetap berjalan dan dihitung dalam kuota.</p>
+    <h2>Bantuan</h2>
+    <p>{support && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(support) ? <>Hubungi <a href={`mailto:${support}`}>{support}</a>.</> : "Hubungi pengelola yang memberikan kode undangan Anda."} Saat melaporkan kegagalan, sertakan pesan error dan ID permintaan bila tersedia. Jangan kirim kode akses atau foto privat melalui kanal publik.</p>
+  </main>;
+}

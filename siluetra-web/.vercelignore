@@ -1,0 +1,10 @@
+.env*
+!.env.example
+backend/
+evaluation/
+tests/
+scripts/
+stitch_siluetra_ai_background_remover/
+node_modules/
+.next/
+docs/

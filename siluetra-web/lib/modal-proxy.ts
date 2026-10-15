@@ -8,6 +8,8 @@ type ProxyOptions = {
   tokenSecret?: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  beforeInference?: () => Promise<Response | undefined>;
+  onUpstreamResponse?: () => void;
 };
 
 class PayloadTooLarge extends Error {}
@@ -70,6 +72,8 @@ export async function proxyImage(request: Request, options: ProxyOptions): Promi
     return error("Layanan pemrosesan belum terhubung.", 503);
   }
   if (!options.tokenId || !options.tokenSecret) return error("Konfigurasi layanan belum lengkap.", 503);
+  const blocked = await options.beforeInference?.();
+  if (blocked) return blocked;
   const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json" };
   if (options.tokenId && options.tokenSecret) {
     headers["Modal-Key"] = options.tokenId;
@@ -85,6 +89,7 @@ export async function proxyImage(request: Request, options: ProxyOptions): Promi
       cache: "no-store",
       redirect: "error",
     });
+    options.onUpstreamResponse?.();
     if (!upstream.ok) {
       await upstream.body?.cancel();
       if (upstream.status === 401 || upstream.status === 403) return error("Layanan pemrosesan belum terhubung dengan benar.", 503);
