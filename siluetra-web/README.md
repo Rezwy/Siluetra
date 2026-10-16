@@ -137,3 +137,9 @@ For Vercel, import `Rezwy/Siluetra` and set **Root Directory: `siluetra-web`**. 
 Set the Modal variables, Redis variables, signing secret and tester codes from `.env.example` in the selected Vercel environment. Add `SILUETRA_SITE_URL` only when the final HTTPS production origin is known. The privacy page uses `siluetrasupports@gmail.com`; `SILUETRA_SUPPORT_EMAIL` can override it later. No final domain is fabricated.
 
 Preview and local pages are noindex; a production deployment with a configured canonical URL emits sitemap and robots metadata. The app has its own SVG icon and generated Open Graph image. `.vercelignore` excludes backend tools, evaluation fixtures, tests, scripts and environment files. A successful frontend preview without server credentials does not establish a working production inference route: production remains closed until Redis and access settings are configured.
+
+### Alur ruang kerja
+
+Unggah foto ditampilkan sebelum contoh hasil. Foto yang dipilih dapat diperiksa pada ukuran asli (100%) atau disesuaikan ke layar; latar pratinjau tidak mengubah PNG unduhan. Login Google menyimpan satu foto sementara di IndexedDB perangkat selama maksimal 15 menit dan menghapusnya saat dipulihkan. Pembatalan login membersihkan data kedaluwarsa pada kunjungan berikutnya.
+
+`GET /api/session` membaca sisa kuota akun dan kapasitas bersama dari Redis tanpa menambah penghitung. Panel diperbarui setelah permintaan selesai/dibatalkan dan saat jendela kembali aktif. Jika pembacaan gagal, panel menyatakan kuota belum tersedia; pemeriksaan kuota saat pemrosesan tetap berlaku.

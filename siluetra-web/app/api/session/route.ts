@@ -1,5 +1,5 @@
 import { identifyCode, issueSession, sameOrigin, sessionCookie, sessionIdentity } from "@/lib/beta-access";
-import { admit, limitedResponse } from "@/lib/usage-limits";
+import { admit, limitedResponse, quotaSnapshot } from "@/lib/usage-limits";
 import { publicAccessConfigured, publicAccessEnabled } from "@/lib/access-mode";
 import { createRouteAuthClient } from "@/lib/supabase-server";
 import { verifiedGoogleAccount } from "@/lib/supabase-auth";
@@ -12,7 +12,9 @@ export async function GET(request: Request) {
     if (!publicAccessConfigured()) return reply({ message: "Login Google belum tersedia." }, 503);
     try {
       const account = await verifiedGoogleAccount(await createRouteAuthClient());
-      return reply({ authenticated: Boolean(account), mode: "public", email: account?.email ?? null });
+      let usage = null;
+      if (account) { try { usage = await quotaSnapshot(account.identity); } catch { /* Auth remains valid when the usage display is unavailable. Inference still fails closed. */ } }
+      return reply({ authenticated: Boolean(account), mode: "public", email: account?.email ?? null, usage });
     } catch { return reply({ message: "Tidak dapat memeriksa akun. Coba lagi." }, 503); }
   }
   return reply({ authenticated: Boolean(sessionIdentity(request)) });

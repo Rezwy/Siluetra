@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { identifyCode, issueSession, sessionIdentity, sessionCookie, sameOrigin } from "../lib/beta-access.ts";
-import { admit, acquireInference, inferenceRules, ADMIT_SCRIPT } from "../lib/usage-limits.ts";
+import { admit, acquireInference, inferenceRules, quotaSnapshot, ADMIT_SCRIPT } from "../lib/usage-limits.ts";
 
 test("signed sessions reject tampering, expiry and rotated codes; identity survives new sessions", () => {
   process.env.SILUETRA_SESSION_SECRET = "s".repeat(64);
@@ -66,4 +66,23 @@ test("production fails closed without Redis; REST uses EVAL with all rules and n
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
   }
+});
+
+ test("quota snapshots do not consume capacity and distinguish account from shared usage", async () => {
+  process.env.NODE_ENV = "development";
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  const now = 2000000000000;
+  const rules = inferenceRules("snapshot-user").slice(1);
+  await admit(rules, now);
+  const first = await quotaSnapshot("snapshot-user", now);
+  assert.equal(first.account.remaining, first.account.limit - 1);
+  assert.deepEqual(await quotaSnapshot("snapshot-user", now), first);
+  const other = await quotaSnapshot("another-user", now);
+  assert.equal(other.account.remaining, other.account.limit);
+  assert.equal(other.shared.remaining, first.shared.remaining);
+  assert.equal(first.account.resetsAt, now + 86400000);
+  const expired = await quotaSnapshot("snapshot-user", now + 86400001);
+  assert.equal(expired.account.remaining, expired.account.limit);
+  assert.equal(expired.account.resetsAt, null);
 });

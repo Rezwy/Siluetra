@@ -65,6 +65,21 @@ export function inferenceRules(identity: string): Rule[] {
 export function publicQuotaLimits() {
   return { perAccount: limit("SILUETRA_USER_DAILY_LIMIT", 10, 100), global: limit("SILUETRA_GLOBAL_DAILY_LIMIT", 30, 1000) };
 }
+export async function quotaSnapshot(identity: string, now = Date.now()) {
+  const rules = inferenceRules(identity).slice(1);
+  let values: number[];
+  if (isLocalDevelopment()) {
+    values = rules.flatMap(rule => {
+      const entry = local.get(rule.key);
+      return entry && entry.expires > now ? [entry.count, Math.ceil((entry.expires - now) / 1000)] : [0, 0];
+    });
+  } else {
+    values = await redis(["EVAL", "local r={} for i=1,#KEYS do table.insert(r,tonumber(redis.call('GET',KEYS[i]) or '0')) table.insert(r,math.max(0,redis.call('TTL',KEYS[i]))) end return r", rules.length, ...rules.map(rule => rule.key)]);
+  }
+  if (!Array.isArray(values) || values.length !== 4 || values.some(value => !Number.isInteger(value) || value < 0)) throw new Error("Invalid quota snapshot");
+  const snapshot = (index: number) => ({ remaining: Math.max(0, rules[index].limit - values[index * 2]), limit: rules[index].limit, resetsAt: values[index * 2 + 1] ? now + values[index * 2 + 1] * 1000 : null });
+  return { account: snapshot(0), shared: snapshot(1) };
+}
 export async function acquireInference(): Promise<{ release: (() => Promise<void>) | null; retryAfter: number }> {
   const key = "siluetra:inference-lease";
   const token = randomUUID();
