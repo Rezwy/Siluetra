@@ -143,3 +143,9 @@ Preview and local pages are noindex; a production deployment with a configured c
 Unggah foto ditampilkan sebelum contoh hasil. Foto yang dipilih dapat diperiksa pada ukuran asli (100%) atau disesuaikan ke layar; latar pratinjau tidak mengubah PNG unduhan. Login Google menyimpan satu foto sementara di IndexedDB perangkat selama maksimal 15 menit dan menghapusnya saat dipulihkan. Pembatalan login membersihkan data kedaluwarsa pada kunjungan berikutnya.
 
 `GET /api/session` membaca sisa kuota akun dan kapasitas bersama dari Redis tanpa menambah penghitung. Panel diperbarui setelah permintaan selesai/dibatalkan dan saat jendela kembali aktif. Jika pembacaan gagal, panel menyatakan kuota belum tersedia; pemeriksaan kuota saat pemrosesan tetap berlaku.
+
+## Credits & Attribution
+
+This project is built using:
+* **Core Model:** [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) by Zheng Peng et al.
+* **Architecture:** Custom client-side lossless alpha compositing pipeline for preserving original image resolution.
