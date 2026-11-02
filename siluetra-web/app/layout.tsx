@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "id_ID",
     siteName: "Siluetra",
-    title: "Siluetra — Subjek Anda. Tanpa latar.",
+    title: "Siluetra — Gambar Anda. Tanpa latar.",
     description:
       "Hapus latar foto dan ekspor PNG transparan pada dimensi asli.",
   },

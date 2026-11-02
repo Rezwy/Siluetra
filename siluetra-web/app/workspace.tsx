@@ -21,7 +21,7 @@ function Icon({
   name,
   size = 18,
 }: {
-  name: "upload" | "download" | "sparkle" | "check" | "grid" | "arrow";
+  name: "upload" | "download" | "sparkle" | "check" | "grid" | "arrow" | "user";
   size?: number;
 }) {
   const paths = {
@@ -53,6 +53,12 @@ function Icon({
       </>
     ),
     arrow: <path d="M5 12h14m0 0-5-5m5 5-5 5" />,
+    user: (
+      <>
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </>
+    ),
   };
   return (
     <svg
@@ -67,6 +73,29 @@ function Icon({
       aria-hidden="true"
     >
       {paths[name]}
+    </svg>
+  );
+}
+
+function GoogleLogo({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+      />
     </svg>
   );
 }
@@ -149,6 +178,8 @@ export default function Workspace({
   const [split, setSplit] = useState(52);
   const [backdrop, setBackdrop] = useState<Backdrop>("checker");
   const [dropActive, setDropActive] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
 
   const dropDepth = useRef(0);
   const downloadLink = useRef<HTMLAnchorElement>(null);
@@ -160,7 +191,6 @@ export default function Workspace({
   const activeRequest = useRef<AbortController | null>(null);
   const imageVersion = useRef(0);
 
-  // Status kontrol pan, pinch, dan split dragging
   const isDraggingSplit = useRef(false);
   const isPanning = useRef(false);
   const panStart = useRef({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
@@ -199,7 +229,6 @@ export default function Workspace({
     return () => clearInterval(timer);
   }, [stage]);
 
-  // Fitur Zoom menggunakan Mouse Wheel langsung pada foto
   useEffect(() => {
     const el = preview.current;
     if (!el) return;
@@ -219,6 +248,17 @@ export default function Workspace({
     return () => el.removeEventListener("wheel", handleWheel);
   }, [file]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowAuthModal(false);
+        setShowProfileModal(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   async function signIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAccessBusy(true);
@@ -233,6 +273,7 @@ export default function Workspace({
       setAuthenticated(true);
       setAccessCode("");
       setAccessMessage("");
+      setShowProfileModal(false);
     } catch (error) {
       setAccessMessage(
         error instanceof Error
@@ -251,6 +292,7 @@ export default function Workspace({
       if (!response.ok) throw new Error();
       setAuthenticated(false);
       setAccessMessage("Anda sudah keluar.");
+      setShowProfileModal(false);
     } catch {
       setAccessMessage("Gagal keluar. Coba lagi.");
     } finally {
@@ -359,7 +401,6 @@ export default function Workspace({
       const image_base64 = await getBase64(original);
       if (version !== imageVersion.current) return;
 
-      // Jeda mikro agar fase 1/3 sempat terbaca
       await new Promise((resolve) => setTimeout(resolve, 350));
       if (version !== imageVersion.current) return;
 
@@ -419,7 +460,6 @@ export default function Workspace({
       const blob = await composePng(original, mask, controller.signal);
       if (version !== imageVersion.current) return;
 
-      // Jeda mikro agar perakitan canvas 3/3 terlihat sebelum cover ditutup
       await new Promise((resolve) => setTimeout(resolve, 450));
       if (version !== imageVersion.current) return;
 
@@ -460,7 +500,6 @@ export default function Workspace({
       .catch(() => {
         setStatus("Pilih kembali foto Anda untuk melanjutkan.");
       });
-    // Restore only once; do not replace a newer selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -491,23 +530,42 @@ export default function Workspace({
         <nav aria-label="Navigasi utama">
           <a href="#features">Fitur</a>
           <a href="#showcase">Pratinjau</a>
-          <a className="nav-cta" href="#upload">
-            Mulai <Icon name="arrow" size={15} />
-          </a>
+          {authenticated ? (
+            <button
+              type="button"
+              className="nav-profile-btn"
+              onClick={() => setShowProfileModal(true)}
+              aria-label="Buka detail akun dan kuota"
+              title="Profil Akun"
+            >
+              <Icon name="user" size={19} />
+              <span className="profile-active-dot" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="nav-cta"
+              onClick={() => setShowAuthModal(true)}
+            >
+              Mulai <Icon name="arrow" size={15} />
+            </button>
+          )}
         </nav>
       </header>
+
       <main id="top">
         <section className="hero" aria-labelledby="hero-title">
           <p className="hero-kicker">
             <span className="live-dot" /> Hapus latar foto ·{" "}
             {publicAccess ? "Akun Google gratis" : "Beta terbatas"}
           </p>
-          <h1 id="hero-title">Subjek Anda. Tanpa latar.</h1>
+          <h1 id="hero-title">Gambar Anda. Tanpa Latar.</h1>
           <p className="hero-description">
             Hapus latar foto dan unduh PNG transparan pada dimensi aslinya.
             Pilih foto, hapus latar, lalu unduh hasilnya.
           </p>
         </section>
+
         <section
           className="workspace"
           id="workspace"
@@ -594,81 +652,6 @@ export default function Workspace({
               </p>
             </div>
 
-            <section
-              className="beta-access"
-              id="account"
-              aria-labelledby="beta-title"
-            >
-              {publicAccess ? (
-                publicConfigured ? (
-                  <PublicAccount
-                    onAuthChange={setAuthenticated}
-                    quotaLimits={quotaLimits}
-                    processing={stage === "processing"}
-                    revision={usageRevision}
-                    beforeSignIn={async () => {
-                      if (file) await savePendingPhoto(file);
-                    }}
-                  />
-                ) : (
-                  <div>
-                    <h2 id="beta-title">Pemrosesan belum tersedia</h2>
-                    <p>
-                      Konfigurasi login Google belum lengkap. Silakan kembali
-                      nanti.
-                    </p>
-                  </div>
-                )
-              ) : (
-                <>
-                  <div>
-                    <h2 id="beta-title">Akses beta terbatas</h2>
-                    <p>
-                      Demo dapat dicoba tanpa masuk. Pemrosesan foto memerlukan
-                      kode undangan.
-                    </p>
-                  </div>
-                  {authenticated ? (
-                    <div className="access-session">
-                      <span>Akses aktif</span>
-                      <button
-                        type="button"
-                        onClick={signOut}
-                        disabled={accessBusy || stage === "processing"}
-                      >
-                        Keluar
-                      </button>
-                    </div>
-                  ) : (
-                    <form onSubmit={signIn}>
-                      <label htmlFor="beta-code">Kode akses</label>
-                      <div className="access-fields">
-                        <input
-                          id="beta-code"
-                          type="password"
-                          autoComplete="off"
-                          value={accessCode}
-                          maxLength={256}
-                          required
-                          onChange={(event) =>
-                            setAccessCode(event.target.value)
-                          }
-                        />
-                        <button disabled={accessBusy}>
-                          {accessBusy ? "Memeriksa..." : "Masuk"}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                  {accessMessage && (
-                    <p className="access-message" role="status">
-                      {accessMessage}
-                    </p>
-                  )}
-                </>
-              )}
-            </section>
-
             <div className="workspace-top" hidden={!file}>
               <div className="file-summary">
                 <div className="file-thumb">
@@ -707,22 +690,34 @@ export default function Workspace({
             >
               <button
                 className="process-button"
-                onClick={processImage}
+                onClick={
+                  authenticated
+                    ? processImage
+                    : () => setShowAuthModal(true)
+                }
                 disabled={
-                  !authenticated ||
                   !file ||
                   !dimensions ||
                   stage === "processing"
                 }
               >
-                <Icon name="sparkle" size={17} />
-                {stage === "processing"
-                  ? "Memproses..."
-                  : file
-                    ? stage === "complete"
-                      ? "Proses ulang"
-                      : "Hapus latar"
-                    : "Unggah gambar untuk mulai"}
+                {!authenticated ? (
+                  <>
+                    <GoogleLogo size={18} />
+                    Masuk Google untuk Hapus Latar
+                  </>
+                ) : (
+                  <>
+                    <Icon name="sparkle" size={17} />
+                    {stage === "processing"
+                      ? "Memproses..."
+                      : file
+                        ? stage === "complete"
+                          ? "Proses ulang"
+                          : "Hapus latar"
+                        : "Unggah gambar untuk mulai"}
+                  </>
+                )}
               </button>
               {stage === "processing" && (
                 <button
@@ -1065,6 +1060,7 @@ export default function Workspace({
             </p>
           </div>
         </section>
+
         <section
           className="features"
           id="features"
@@ -1102,12 +1098,164 @@ export default function Workspace({
           </article>
         </section>
       </main>
+
       <footer className="site-footer">
         <span>© Siluetra</span>
         <Link href="/privasi">Privasi & bantuan</Link>
-        <span>Ruang untuk subjek Anda.</span>
+        <span>Ruang untuk gambar Anda.</span>
         <a href="#top">Kembali ke atas ↑</a>
       </footer>
+
+      {/* POPUP MODAL LOGIN GOOGLE (KETIKA BELUM LOGIN) */}
+      <div
+        className="auth-modal-overlay"
+        style={{ display: showAuthModal && !authenticated ? "flex" : "none" }}
+        onClick={() => setShowAuthModal(false)}
+        role="dialog"
+        aria-modal="true"
+      >
+        <div className="auth-modal-card" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className="auth-modal-close"
+            onClick={() => setShowAuthModal(false)}
+            aria-label="Tutup popup"
+          >
+            ✕
+          </button>
+          <div className="auth-modal-badge">
+            <GoogleLogo size={24} />
+          </div>
+          <h3>Masuk ke Siluetra</h3>
+          <p>
+            Gunakan akun Google Anda untuk mendapatkan kuota 10 percobaan setiap 24 jam dengan hasil resolusi penuh.
+          </p>
+
+          {/* Form POST langsung tanpa mengandalkan tombol tersembunyi */}
+          <form
+            action="/api/auth/google"
+            method="POST"
+            onSubmit={async () => {
+              if (file) await savePendingPhoto(file);
+            }}
+          >
+            <button type="submit" className="google-popup-btn">
+              <GoogleLogo size={18} />
+              <span>Masuk dengan Google</span>
+            </button>
+          </form>
+
+          <div className="auth-modal-footer">
+            Gratis · Tanpa kartu kredit · Pemrosesan aman
+          </div>
+        </div>
+      </div>
+
+      {/* POPUP MODAL DETAIL PROFIL & KUOTA (KETIKA SUDAH LOGIN) */}
+      <div
+        className="profile-modal-overlay"
+        style={{ display: showProfileModal ? "flex" : "none" }}
+        onClick={() => setShowProfileModal(false)}
+        role="dialog"
+        aria-modal="true"
+      >
+        <div className="profile-modal-card" onClick={(e) => e.stopPropagation()}>
+          <div className="profile-modal-header">
+            <div className="profile-header-title">
+              <span className="profile-avatar-large">
+                <Icon name="user" size={20} />
+              </span>
+              <div>
+                <h3>Profil Akun</h3>
+                <p>Status sesi dan kuota pemrosesan</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="auth-modal-close"
+              onClick={() => setShowProfileModal(false)}
+              aria-label="Tutup profil"
+            >
+              ✕
+            </button>
+          </div>
+
+          {/* Kontainer Komponen PublicAccount */}
+          <div id="modal-account-container" className="profile-modal-body">
+            {publicAccess ? (
+              publicConfigured ? (
+                <PublicAccount
+                  onAuthChange={(signedIn) => {
+                    setAuthenticated(signedIn);
+                    // Tutup modal profil secara instan jika pengguna logout
+                    if (!signedIn) {
+                      setShowProfileModal(false);
+                    }
+                  }}
+                  quotaLimits={quotaLimits}
+                  processing={stage === "processing"}
+                  revision={usageRevision}
+                  beforeSignIn={async () => {
+                    if (file) await savePendingPhoto(file);
+                  }}
+                />
+              ) : (
+                <div>
+                  <h3>Pemrosesan belum tersedia</h3>
+                  <p>Konfigurasi login Google belum lengkap.</p>
+                </div>
+              )
+            ) : (
+              <div>
+                <h3>Akses beta terbatas</h3>
+                {authenticated ? (
+                  <div className="access-session">
+                    <span>Akses aktif</span>
+                    <button
+                      type="button"
+                      onClick={signOut}
+                      disabled={accessBusy || stage === "processing"}
+                    >
+                      Keluar
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={signIn}>
+                    <input
+                      type="password"
+                      value={accessCode}
+                      placeholder="Kode akses"
+                      onChange={(e) => setAccessCode(e.target.value)}
+                    />
+                    <button disabled={accessBusy}>Masuk</button>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
+
+          {authenticated && (
+            <div className="profile-modal-actions">
+              <button
+                type="button"
+                className="switch-account-btn"
+                onClick={async () => {
+                  if (file) await savePendingPhoto(file);
+
+                  // 1. Bersihkan sesi lokal/cookie akun lama terlebih dahulu
+                  await signOut();
+
+                  // 2. Arahkan ke Google OAuth dengan prompt pemilih akun
+                  window.location.href = "/api/auth/google?prompt=select_account";
+                }}
+              >
+                <GoogleLogo size={16} />
+                <span>Ganti Akun Google</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -2,7 +2,36 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export default function PublicAccount({ onAuthChange, quotaLimits, processing, revision, beforeSignIn }: {
+function GoogleLogo({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+      />
+    </svg>
+  );
+}
+
+export default function PublicAccount({
+  onAuthChange,
+  quotaLimits,
+  processing,
+  revision,
+  beforeSignIn,
+}: {
   onAuthChange: (signedIn: boolean) => void;
   quotaLimits: { perAccount: number; global: number };
   processing: boolean;
@@ -10,57 +39,93 @@ export default function PublicAccount({ onAuthChange, quotaLimits, processing, r
   beforeSignIn: () => Promise<void>;
 }) {
   const [email, setEmail] = useState<string | null>(null);
-  const [usage, setUsage] = useState<{ account: { remaining: number; limit: number; resetsAt: number | null }; shared: { remaining: number; limit: number; resetsAt: number | null } } | null>(null);
+  const [usage, setUsage] = useState<{
+    account: { remaining: number; limit: number; resetsAt: number | null };
+    shared: { remaining: number; limit: number; resetsAt: number | null };
+  } | null>(null);
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
   const requestVersion = useRef(0);
+  const onAuthChangeRef = useRef(onAuthChange);
+  const lastSignedInRef = useRef<boolean | null>(null);
+  const cleanedUrlRef = useRef(false);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const url = new URL(window.location.href);
-    const authError = url.searchParams.has("auth_error");
-    if (authError) {
-      url.searchParams.delete("auth_error");
-      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    onAuthChangeRef.current = onAuthChange;
+  }, [onAuthChange]);
+
+  useEffect(() => {
+    if (!cleanedUrlRef.current && typeof window !== "undefined") {
+      cleanedUrlRef.current = true;
+      const currentUrl = new URL(window.location.href);
+      if (currentUrl.searchParams.has("auth_error") || currentUrl.searchParams.has("code")) {
+        currentUrl.searchParams.delete("auth_error");
+        currentUrl.searchParams.delete("code");
+        window.history.replaceState(null, "", currentUrl.pathname + currentUrl.search + currentUrl.hash);
+      }
     }
-    async function refresh() {
+
+    const controller = new AbortController();
+
+    async function checkSession() {
       const version = ++requestVersion.current;
       try {
-        const response = await fetch("/api/session", { cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/session", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         const data = await response.json();
         if (version !== requestVersion.current) return;
-        if (!response.ok) throw new Error(data.message || "Tidak dapat memeriksa akun.");
-        if (authError) setMessage("Login Google belum berhasil. Coba lagi dari tombol di bawah.");
+
+        if (!response.ok) {
+          throw new Error(data.message || "Tidak dapat memeriksa akun.");
+        }
+
         const signedIn = data.authenticated === true;
         setEmail(signedIn ? data.email : null);
         setUsage(signedIn ? data.usage : null);
-        onAuthChange(signedIn);
+
+        if (lastSignedInRef.current !== signedIn) {
+          lastSignedInRef.current = signedIn;
+          onAuthChangeRef.current(signedIn);
+        }
       } catch (error) {
         if (controller.signal.aborted || version !== requestVersion.current) return;
         setEmail(null);
-        onAuthChange(false);
-        setMessage(error instanceof Error ? error.message : "Tidak dapat memeriksa akun. Muat ulang halaman.");
+        if (lastSignedInRef.current !== false) {
+          lastSignedInRef.current = false;
+          onAuthChangeRef.current(false);
+        }
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : "Tidak dapat memeriksa akun. Silakan muat ulang."
+        );
       } finally {
-        if (!controller.signal.aborted && version === requestVersion.current) setChecking(false);
+        if (!controller.signal.aborted && version === requestVersion.current) {
+          setChecking(false);
+        }
       }
     }
-    void refresh();
-    window.addEventListener("focus", refresh);
-    return () => { controller.abort(); window.removeEventListener("focus", refresh); };
-  }, [onAuthChange, revision]);
+
+    void checkSession();
+    return () => controller.abort();
+  }, [revision]);
 
   async function signIn() {
     setBusy(true);
     setMessage("");
     try {
       await beforeSignIn();
-      const response = await fetch("/api/auth/google", { method: "POST" });
-      const data = await response.json();
-      if (!response.ok || typeof data.url !== "string") throw new Error(data.message || "Tidak dapat memulai login Google.");
-      window.location.assign(data.url);
+      window.location.href = "/api/auth/google";
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Tidak dapat menghubungi layanan. Coba lagi.");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Tidak dapat menghubungi layanan login."
+      );
       setBusy(false);
     }
   }
@@ -71,31 +136,135 @@ export default function PublicAccount({ onAuthChange, quotaLimits, processing, r
     setMessage("");
     try {
       const response = await fetch("/api/session", { method: "DELETE" });
-      if (!response.ok) throw new Error("Gagal keluar. Coba lagi.");
+      if (!response.ok) throw new Error("Gagal keluar.");
       setEmail(null);
       setUsage(null);
-      onAuthChange(false);
+      if (lastSignedInRef.current !== false) {
+        lastSignedInRef.current = false;
+        onAuthChangeRef.current(false);
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Gagal keluar. Coba lagi.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const resetLabel = (time: number | null) => time ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(time) : "dimulai saat proses pertama";
-  return <>
-    <div className="account-intro">
-      <h2 id="beta-title">{email ? "Akun Anda" : "Masuk untuk memproses"}</h2>
-      <p>{email ? "Kuota berlaku di semua browser dengan akun yang sama." : `Pilih foto terlebih dahulu. Masuk dengan Google untuk ${quotaLimits.perAccount} percobaan setiap 24 jam.`}</p>
-    </div>
-    <div className="access-session">
-      {email && <span title={email}>{email}</span>}
-      <button type="button" disabled={checking || busy || processing} onClick={email ? signOut : signIn}>
-        {checking ? "Memeriksa akun..." : busy ? "Mohon tunggu..." : email ? "Keluar" : "Masuk dengan Google"}
-      </button>
-    </div>
-    {email && <div className="usage-summary" role="status">
-      {usage ? <><strong>Sisa {usage.account.remaining} dari {usage.account.limit} percobaan</strong><span>Kuota akun tersedia kembali: {resetLabel(usage.account.resetsAt)}.</span><span>Kapasitas bersama tersisa {usage.shared.remaining} dari {usage.shared.limit}. {usage.shared.remaining === 0 && `Tersedia kembali ${resetLabel(usage.shared.resetsAt)}.`}</span></> : <span>Informasi sisa kuota belum tersedia. Batas tetap diperiksa saat memproses.</span>}
-    </div>}
-    <details className="quota-details"><summary>Tentang kuota dan login</summary><p>Maksimal {quotaLimits.perAccount} percobaan per akun dan {quotaLimits.global} percobaan bersama setiap 24 jam, dihitung sejak proses pertama diterima. Percobaan yang diterima tetap dihitung jika proses gagal atau dibatalkan. Foto yang Anda pilih disimpan sementara di perangkat ini selama login Google (maksimal 15 menit), lalu dipulihkan dan dihapus dari penyimpanan sementara saat kembali. Jika login batal, foto kedaluwarsa diabaikan dan dihapus saat kunjungan berikutnya.</p></details>
-    {message && <p className="access-message" role="status">{message}</p>}
-  </>;
+  const resetLabel = (time: number | null) =>
+    time
+      ? new Intl.DateTimeFormat("id-ID", {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(time)
+      : "dimulai saat proses pertama";
+
+  const remainingQuota = usage?.account.remaining ?? 0;
+  const maxQuota = usage?.account.limit || quotaLimits.perAccount;
+  const quotaPercent = Math.max(0, Math.min(100, (remainingQuota / maxQuota) * 100));
+
+  return (
+    <>
+      {email ? (
+        <div className="account-user-card">
+          <div className="account-user-info">
+            <span className="account-avatar-initial" aria-hidden="true">
+              {email.charAt(0).toUpperCase()}
+            </span>
+            <div className="account-meta">
+              <span className="account-email-text" title={email}>
+                {email}
+              </span>
+              <span className="account-badge-sub">
+                <span className="live-dot-mini" aria-hidden="true" />
+                Akun Google aktif
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="account-logout-btn"
+            disabled={checking || busy || processing}
+            onClick={signOut}
+            title="Keluar dari akun"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            <span>{busy ? "Keluar..." : "Keluar"}</span>
+          </button>
+        </div>
+      ) : (
+        <div className="account-intro">
+          <h2 id="beta-title">Masuk untuk memproses</h2>
+          <p>
+            Masuk dengan Google untuk mendapatkan {quotaLimits.perAccount} percobaan setiap 24 jam dengan hasil resolusi penuh.
+          </p>
+          <button
+            type="button"
+            className="google-popup-btn"
+            style={{ marginTop: 14 }}
+            disabled={checking || busy || processing}
+            onClick={signIn}
+          >
+            <GoogleLogo size={18} />
+            <span>{checking ? "Memeriksa..." : busy ? "Menghubungkan..." : "Masuk dengan Google"}</span>
+          </button>
+        </div>
+      )}
+
+      {email && (
+        <div className="quota-box" role="status">
+          <div className="quota-header-row">
+            <span className="quota-title">Kuota Harian</span>
+            <span className="quota-badge-pill">
+              {remainingQuota} / {maxQuota} percobaan
+            </span>
+          </div>
+
+          <div className="quota-bar-track" aria-hidden="true">
+            <div
+              className="quota-bar-fill"
+              style={{ width: `${quotaPercent}%` }}
+            />
+          </div>
+
+          <span className="quota-subtext">
+            Kuota tersedia kembali: {resetLabel(usage?.account.resetsAt ?? null)}.
+            {usage?.shared && (
+              <> Kapasitas bersama tersisa {usage.shared.remaining} dari {usage.shared.limit}.</>
+            )}
+          </span>
+        </div>
+      )}
+
+      <details className="quota-details">
+        <summary>Tentang kuota dan batas penggunaan</summary>
+        <p>
+          Maksimal {quotaLimits.perAccount} percobaan per akun dan{" "}
+          {quotaLimits.global} percobaan bersama setiap 24 jam. Kuota berlaku
+          di semua perangkat dengan akun Google yang sama.
+        </p>
+      </details>
+
+      {message && (
+        <p className="access-message" role="status">
+          {message}
+        </p>
+      )}
+    </>
+  );
 }

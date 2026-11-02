@@ -2032,3 +2032,421 @@ main {
 .preview-frame.zoomed:active {
     cursor: grabbing;
 }
+
+/* =========================================================
+   POPUP MODAL LOGIN GOOGLE
+   ========================================================= */
+.auth-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(18, 19, 26, 0.65);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.2s ease-out;
+}
+
+.auth-modal-card {
+    position: relative;
+    background: #ffffff;
+    width: 100%;
+    max-width: 420px;
+    border-radius: 14px;
+    padding: 32px 28px 24px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    border: 1px solid #e2dfea;
+    text-align: center;
+    animation: scaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.auth-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: #8a8797;
+    cursor: pointer;
+    padding: 6px;
+    line-height: 1;
+    border-radius: 6px;
+}
+
+.auth-modal-close:hover {
+    color: #20212a;
+    background: #f1eff8;
+}
+
+.auth-modal-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #f5f3fc;
+    margin-bottom: 16px;
+}
+
+.auth-modal-card h3 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #1a1b24;
+}
+
+.auth-modal-card p {
+    margin: 0 0 24px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #62606d;
+}
+
+.google-popup-btn {
+    width: 100%;
+    min-height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #ffffff;
+    border: 1px solid #cfc9dd;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1f1f28;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    transition: all 0.15s ease;
+}
+
+.google-popup-btn:hover {
+    background: #faf8ff;
+    border-color: #554a8d;
+}
+
+.auth-modal-footer {
+    margin-top: 18px;
+    font-size: 12px;
+    color: #8c8998;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes scaleUp {
+    from {
+        transform: scale(0.95);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* =========================================================
+   NAVBAR PROFILE AVATAR & ACCOUNT POPUP MODAL
+   ========================================================= */
+
+/* Tombol Ikon Avatar Profil di Navbar */
+.nav-profile-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #f1eff8;
+    border: 2px solid #dfdbe9;
+    color: var(--iris-deep, #554a8d);
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.nav-profile-btn:hover {
+    background: #e8e3f5;
+    border-color: var(--iris, #7065a8);
+    transform: translateY(-1px);
+}
+
+.profile-active-dot {
+    position: absolute;
+    bottom: 1px;
+    right: 1px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--emerald, #08694f);
+    border: 2px solid #ffffff;
+}
+
+/* Modal Popup Profil Akun */
+.profile-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(18, 19, 26, 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.2s ease-out;
+}
+
+.profile-modal-card {
+    position: relative;
+    background: #ffffff;
+    width: 100%;
+    max-width: 440px;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
+    border: 1px solid #dedae8;
+    animation: scaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.profile-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line, #e7e6eb);
+}
+
+.profile-header-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.profile-avatar-large {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #ede9f7;
+    color: var(--iris-deep, #554a8d);
+    display: grid;
+    place-items: center;
+}
+
+.profile-header-title h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink, #20212a);
+}
+
+.profile-header-title p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--muted, #70717d);
+}
+
+/* Penyesuaian Komponen Akun Saat di Dalam Modal */
+.profile-modal-body .beta-access {
+    border-top: 0 !important;
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+}
+
+.profile-modal-actions {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line, #e7e6eb);
+}
+
+.switch-account-btn {
+    width: 100%;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid #d5d1e2;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #3b3847;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.switch-account-btn:hover {
+    background: #f7f6fc;
+    border-color: var(--iris, #7065a8);
+}
+
+/* =========================================================
+   SILUETRA USER PROFILE CARD & QUOTA UI
+   ========================================================= */
+
+/* Kartu Profil Pengguna */
+.account-user-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #fbfaff;
+    border: 1px solid #e5e1f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+}
+
+.account-user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.account-avatar-initial {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #ede9f7;
+    color: var(--iris-deep, #554a8d);
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid #dad3eb;
+}
+
+.account-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.account-email-text {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink, #1f2029);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.01em;
+}
+
+.account-badge-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--muted, #6f707d);
+    margin-top: 2px;
+}
+
+.account-badge-sub .live-dot-mini {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+}
+
+/* Tombol Keluar Bergaya Ghost / Danger Soft */
+.account-logout-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.account-logout-btn:hover:not(:disabled) {
+    background: #fef2f2;
+    border-color: #fca5a5;
+    color: #991b1b;
+    transform: translateY(-1px);
+}
+
+.account-logout-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Kotak Ringkasan Kuota */
+.quota-box {
+    background: #ffffff;
+    border: 1px solid #e7e5ee;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+}
+
+.quota-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.quota-title {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted, #727382);
+}
+
+.quota-badge-pill {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--iris-deep, #554a8d);
+    background: #f2f0f9;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+.quota-bar-track {
+    width: 100%;
+    height: 6px;
+    background: #ebe9f3;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 6px 0 8px;
+}
+
+.quota-bar-fill {
+    height: 100%;
+    background: var(--iris-deep, #554a8d);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.quota-subtext {
+    display: block;
+    font-size: 11.5px;
+    color: #70707e;
+    line-height: 1.45;
+}
