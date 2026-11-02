@@ -54,17 +54,38 @@ class BackgroundRemover:
     @modal.enter()
     def load_model(self):
         import onnxruntime as ort
+        import numpy as np
 
         started = time.perf_counter()
         options = ort.SessionOptions()
+        
+        # 1. Threading optimal untuk 4 vCPU: Hindari thread oversubscription
         options.intra_op_num_threads = 4
-        options.inter_op_num_threads = 4
-        self.session = ort.InferenceSession(f"/opt/siluetra/{MODEL_NAME}.onnx", sess_options=options, providers=["CPUExecutionProvider"])
+        options.inter_op_num_threads = 1
+        options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        
+        # 2. Aktifkan seluruh optimasi graf ONNX (constant folding, operator fusions)
+        options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        options.enable_cpu_mem_arena = True
+        
+        self.session = ort.InferenceSession(
+            f"/opt/siluetra/{MODEL_NAME}.onnx",
+            sess_options=options,
+            providers=["CPUExecutionProvider"]
+        )
+        
+        # 3. Warm-up inference: Hilangkan delay alokasi memori pada permintaan pengguna pertama
+        try:
+            input_name = self.session.get_inputs()[0].name
+            dummy_tensor = np.zeros((1, 3, 1024, 1024), dtype=np.float32)
+            self.session.run(None, {input_name: dummy_tensor})
+        except Exception as e:
+            logger.warning("Warm-up inference skipped: %s", e)
+
         self.load_ms = round((time.perf_counter() - started) * 1000)
 
     @modal.enter()
     def reset_instance_state(self):
-        # Never freeze per-container uniqueness or counters into the snapshot.
         self.instance_id = uuid.uuid4().hex[:12]
         self.invocations = 0
 
@@ -85,7 +106,6 @@ class BackgroundRemover:
             return JSONResponse({"status": "error", "message": "Invalid image input."}, status_code=400)
 
         try:
-            # Return soft grayscale coverage, not a thresholded silhouette or lossy WEBP.
             started = time.perf_counter()
             mask = await run_in_threadpool(predict_mask, original, self.session)
             inference_ms = round((time.perf_counter() - started) * 1000)
@@ -100,5 +120,5 @@ class BackgroundRemover:
                 "X-Siluetra-Model": MODEL_NAME,
             })
         except Exception:
-            logger.exception("Background removal failed")  # Never log image payloads.
+            logger.exception("Background removal failed")
             return JSONResponse({"status": "error", "message": "Image processing failed."}, status_code=500)

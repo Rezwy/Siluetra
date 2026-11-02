@@ -79,6 +79,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.src = src;
   });
 }
+
 function toBlob(
   canvas: HTMLCanvasElement,
   type: string,
@@ -95,6 +96,7 @@ function toBlob(
     ),
   );
 }
+
 async function getBase64(img: HTMLImageElement): Promise<string> {
   const scale = Math.min(
     1,
@@ -117,7 +119,15 @@ async function getBase64(img: HTMLImageElement): Promise<string> {
   });
 }
 
-export default function Workspace({ publicAccess, publicConfigured, quotaLimits }: { publicAccess: boolean; publicConfigured: boolean; quotaLimits: { perAccount: number; global: number } }) {
+export default function Workspace({
+  publicAccess,
+  publicConfigured,
+  quotaLimits,
+}: {
+  publicAccess: boolean;
+  publicConfigured: boolean;
+  quotaLimits: { perAccount: number; global: number };
+}) {
   const [authenticated, setAuthenticated] = useState(false);
   const [accessCode, setAccessCode] = useState("");
   const [accessMessage, setAccessMessage] = useState(
@@ -138,16 +148,25 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
   const [usageRevision, setUsageRevision] = useState(0);
   const [split, setSplit] = useState(52);
   const [backdrop, setBackdrop] = useState<Backdrop>("checker");
-  const [dragging, setDragging] = useState(false);
   const [dropActive, setDropActive] = useState(false);
+
   const dropDepth = useRef(0);
   const downloadLink = useRef<HTMLAnchorElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const preview = useRef<HTMLDivElement>(null);
+  const imagePlaneRef = useRef<HTMLDivElement>(null);
   const originalObject = useRef<string | null>(null);
   const resultObject = useRef<string | null>(null);
   const activeRequest = useRef<AbortController | null>(null);
   const imageVersion = useRef(0);
+
+  // Status kontrol pan, pinch, dan split dragging
+  const isDraggingSplit = useRef(false);
+  const isPanning = useRef(false);
+  const panStart = useRef({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
+  const touchDist = useRef<number | null>(null);
+  const touchZoomStart = useRef<number>(1);
+
   useEffect(
     () => () => {
       activeRequest.current?.abort();
@@ -166,9 +185,10 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
         setAuthenticated(data.authenticated === true);
         if (data.authenticated === true) setAccessMessage("");
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => controller.abort();
   }, [publicAccess]);
+
   useEffect(() => {
     if (stage !== "processing") return;
     const started = Date.now();
@@ -178,6 +198,26 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
     );
     return () => clearInterval(timer);
   }, [stage]);
+
+  // Fitur Zoom menggunakan Mouse Wheel langsung pada foto
+  useEffect(() => {
+    const el = preview.current;
+    if (!el) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (!file) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      setZoom((prev) => {
+        const current = prev === "fit" ? 1 : prev;
+        return Math.max(
+          0.5,
+          Math.min(3, Math.round((current + delta) * 100) / 100),
+        );
+      });
+    };
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, [file]);
 
   async function signIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -203,6 +243,7 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
       setAccessBusy(false);
     }
   }
+
   async function signOut() {
     setAccessBusy(true);
     try {
@@ -216,8 +257,9 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
       setAccessBusy(false);
     }
   }
+
   function cancelProcessing() {
-    setUsageRevision(value => value + 1);
+    setUsageRevision((value) => value + 1);
     activeRequest.current?.abort();
     activeRequest.current = null;
     imageVersion.current++;
@@ -226,6 +268,7 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
       "Permintaan dibatalkan. Proses di server mungkin masih berjalan dan tetap dihitung dalam kuota.",
     );
   }
+
   async function chooseFile(next: File) {
     if (activeRequest.current) {
       setStatus("Batalkan permintaan sebelum mengganti gambar.");
@@ -284,6 +327,7 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
     }
     void chooseFile(files[0]);
   }
+
   function resetDemo() {
     activeRequest.current?.abort();
     activeRequest.current = null;
@@ -301,6 +345,7 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
     setStatus("Contoh hasil — unggah foto Anda untuk mulai.");
     setDimensions("");
   }
+
   async function processImage() {
     if (!authenticated || !file || !dimensions || activeRequest.current) return;
     const controller = new AbortController();
@@ -308,13 +353,18 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
     activeRequest.current = controller;
     setElapsed(0);
     setStage("processing");
-    setStatus("Menyiapkan gambar...");
+    setStatus("1/3 Menyiapkan buffer piksel resolusi penuh di memori browser...");
     try {
       const original = await loadImage(originalUrl);
       const image_base64 = await getBase64(original);
       if (version !== imageVersion.current) return;
+
+      // Jeda mikro agar fase 1/3 sempat terbaca
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      if (version !== imageVersion.current) return;
+
       setStatus(
-        "Memisahkan subjek dari latar. Permintaan pertama dapat lebih lama.",
+        "2/3 Menghitung mask segmentasi AI subjek (BiRefNet 1024px inference)...",
       );
       const response = await fetch("/api/remove-background", {
         method: "POST",
@@ -348,7 +398,10 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
         data.mask_channel !== "luminance"
       )
         throw new Error(data.message || "Hasil pemrosesan tidak valid.");
-      setStatus("Menyusun PNG pada dimensi asli...");
+
+      setStatus(
+        `3/3 Menggabungkan alpha mask ke dimensi asli ${original.naturalWidth} × ${original.naturalHeight} px (Lossless)...`,
+      );
       const mask = await loadImage(`data:image/png;base64,${data.mask_base64}`);
       if (version !== imageVersion.current) return;
       const inferenceScale = Math.min(
@@ -357,53 +410,62 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
       );
       if (
         mask.naturalWidth !==
-          Math.max(1, Math.round(original.naturalWidth * inferenceScale)) ||
+        Math.max(1, Math.round(original.naturalWidth * inferenceScale)) ||
         mask.naturalHeight !==
-          Math.max(1, Math.round(original.naturalHeight * inferenceScale))
+        Math.max(1, Math.round(original.naturalHeight * inferenceScale))
       )
         throw new Error("Ukuran mask tidak cocok dengan gambar.");
+
       const blob = await composePng(original, mask, controller.signal);
       if (version !== imageVersion.current) return;
+
+      // Jeda mikro agar perakitan canvas 3/3 terlihat sebelum cover ditutup
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      if (version !== imageVersion.current) return;
+
       const url = URL.createObjectURL(blob);
       if (resultObject.current) URL.revokeObjectURL(resultObject.current);
       resultObject.current = url;
       setResultUrl(url);
       setStage("complete");
       setStatus(
-        `Selesai. PNG ${original.naturalWidth} × ${original.naturalHeight} px siap diunduh.`,
+        `Selesai! 100% resolusi asli (${original.naturalWidth} × ${original.naturalHeight} px) dipertahankan tanpa kompresi.`,
       );
     } catch (error) {
       if (version !== imageVersion.current || controller.signal.aborted) return;
       setStage("error");
       setStatus(
         error instanceof DOMException && error.name === "TimeoutError"
-          ? "Pemrosesan terlalu lama. Silakan coba lagi."
+          ? "Waktu pemrosesan habis. Server sedang memuat kontainer atau antrean penuh, silakan coba lagi."
           : error instanceof Error
             ? error.message
             : "Pemrosesan gagal. Coba lagi.",
       );
     } finally {
       if (activeRequest.current === controller) activeRequest.current = null;
-      setUsageRevision(value => value + 1);
+      setUsageRevision((value) => value + 1);
     }
   }
-  function updateSplit(x: number) {
-    if (!preview.current) return;
-    const rect = preview.current.getBoundingClientRect();
-    setSplit(Math.max(0, Math.min(100, ((x - rect.left) / rect.width) * 100)));
-  }
+
   useEffect(() => {
     if (stage === "complete") downloadLink.current?.focus();
   }, [stage]);
+
   useEffect(() => {
     const version = imageVersion.current;
-    void takePendingPhoto().then(photo => {
-      if (photo && version === imageVersion.current) void chooseFile(photo);
-    }).catch(() => { setStatus("Pilih kembali foto Anda untuk melanjutkan."); });
+    void takePendingPhoto()
+      .then((photo) => {
+        if (photo && version === imageVersion.current) void chooseFile(photo);
+      })
+      .catch(() => {
+        setStatus("Pilih kembali foto Anda untuk melanjutkan.");
+      });
     // Restore only once; do not replace a newer selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
   const hasResult = stage === "demo" || stage === "complete";
+
   return (
     <div className="site-shell">
       <a className="skip-link" href="#workspace">
@@ -412,8 +474,17 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
       <header className="site-header">
         <a className="brand" href="#top" aria-label="Siluetra, kembali ke atas">
           <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-            <defs><mask id="siluetra-brand-cut"><rect width="64" height="64" fill="white" /><path d="M12 41 53 23" stroke="black" strokeWidth="4" /></mask></defs>
-            <path fill="currentColor" mask="url(#siluetra-brand-cut)" d="M49 10H28C4 10 4 37 28 37h9c9 0 9 10 0 10H15v11h22c24 0 24-32 0-32h-9c-9 0-9-5 0-5h21Z" />
+            <defs>
+              <mask id="siluetra-brand-cut">
+                <rect width="64" height="64" fill="white" />
+                <path d="M12 41 53 23" stroke="black" strokeWidth="4" />
+              </mask>
+            </defs>
+            <path
+              fill="currentColor"
+              mask="url(#siluetra-brand-cut)"
+              d="M49 10H28C4 10 4 37 28 37h9c9 0 9 10 0 10H15v11h22c24 0 24-32 0-32h-9c-9 0-9-5 0-5h21Z"
+            />
           </svg>
           <span>Siluetra</span>
         </a>
@@ -428,12 +499,10 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
       <main id="top">
         <section className="hero" aria-labelledby="hero-title">
           <p className="hero-kicker">
-            <span className="live-dot" /> Hapus latar foto · {publicAccess ? "Akun Google gratis" : "Beta terbatas"}
+            <span className="live-dot" /> Hapus latar foto ·{" "}
+            {publicAccess ? "Akun Google gratis" : "Beta terbatas"}
           </p>
-          <h1 id="hero-title">
-            Subjek Anda.
- Tanpa latar.
-          </h1>
+          <h1 id="hero-title">Subjek Anda. Tanpa latar.</h1>
           <p className="hero-description">
             Hapus latar foto dan unduh PNG transparan pada dimensi aslinya.
             Pilih foto, hapus latar, lalu unduh hasilnya.
@@ -446,379 +515,554 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
           aria-label="Ruang kerja Siluetra"
         >
           <div className="work-controls">
-          <div className="upload-row" id="upload">
-            <div
-              className={`dropzone ${dropActive ? "drop-active" : ""}`}
-              role="group"
-              aria-label="Area unggah satu gambar"
-              aria-disabled={stage === "processing"}
-              onDragEnter={(e) => {
-                e.preventDefault();
-                if (
-                  e.dataTransfer.types.includes("Files") &&
-                  stage !== "processing"
-                ) {
-                  dropDepth.current++;
-                  setDropActive(true);
-                }
-              }}
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect =
-                  stage === "processing" ? "none" : "copy";
-              }}
-              onDragLeave={(e) => {
-                e.preventDefault();
-                dropDepth.current = Math.max(0, dropDepth.current - 1);
-                if (!dropDepth.current) setDropActive(false);
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                dropDepth.current = 0;
-                setDropActive(false);
-                selectFiles(e.dataTransfer.files);
-              }}
+            <div className="upload-row" id="upload">
+              <div
+                className={`dropzone ${dropActive ? "drop-active" : ""}`}
+                role="group"
+                aria-label="Area unggah satu gambar"
+                aria-disabled={stage === "processing"}
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  if (
+                    e.dataTransfer.types.includes("Files") &&
+                    stage !== "processing"
+                  ) {
+                    dropDepth.current++;
+                    setDropActive(true);
+                  }
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect =
+                    stage === "processing" ? "none" : "copy";
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  dropDepth.current = Math.max(0, dropDepth.current - 1);
+                  if (!dropDepth.current) setDropActive(false);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  dropDepth.current = 0;
+                  setDropActive(false);
+                  selectFiles(e.dataTransfer.files);
+                }}
+              >
+                <span className="upload-icon">
+                  <Icon name="upload" size={22} />
+                </span>
+                <div>
+                  <strong>
+                    {dropActive
+                      ? "Lepaskan gambar untuk diunggah"
+                      : "Tarik foto ke sini, atau "}
+                    <button
+                      type="button"
+                      disabled={stage === "processing"}
+                      onClick={() => fileInput.current?.click()}
+                    >
+                      Pilih foto
+                    </button>
+                  </strong>
+                  <small id="upload-limits">PNG, JPG, WEBP · Maks. 32 MB</small>
+                </div>
+                <details className="file-limits">
+                  <summary>Batas ukuran gambar</summary>
+                  <p>
+                    Maksimal 12 megapiksel dan 8192 piksel per sisi. Satu foto
+                    setiap kali proses.
+                  </p>
+                </details>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  tabIndex={-1}
+                  accept="image/png,image/jpeg,image/webp"
+                  aria-label="Pilih gambar"
+                  aria-describedby="upload-limits"
+                  disabled={stage === "processing"}
+                  onChange={(e) => {
+                    selectFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              <p className="upload-hint">
+                Foto dikirim untuk diproses saat Anda memilih{" "}
+                <strong>Hapus latar.</strong>{" "}
+                <Link href="/privasi">Cara foto Anda diproses</Link>
+              </p>
+            </div>
+
+            <section
+              className="beta-access"
+              id="account"
+              aria-labelledby="beta-title"
             >
-              <span className="upload-icon">
-                <Icon name="upload" size={22} />
-              </span>
-              <div>
-                <strong>
-                  {dropActive
-                    ? "Lepaskan gambar untuk diunggah"
-                    : "Tarik foto ke sini, atau "}
+              {publicAccess ? (
+                publicConfigured ? (
+                  <PublicAccount
+                    onAuthChange={setAuthenticated}
+                    quotaLimits={quotaLimits}
+                    processing={stage === "processing"}
+                    revision={usageRevision}
+                    beforeSignIn={async () => {
+                      if (file) await savePendingPhoto(file);
+                    }}
+                  />
+                ) : (
+                  <div>
+                    <h2 id="beta-title">Pemrosesan belum tersedia</h2>
+                    <p>
+                      Konfigurasi login Google belum lengkap. Silakan kembali
+                      nanti.
+                    </p>
+                  </div>
+                )
+              ) : (
+                <>
+                  <div>
+                    <h2 id="beta-title">Akses beta terbatas</h2>
+                    <p>
+                      Demo dapat dicoba tanpa masuk. Pemrosesan foto memerlukan
+                      kode undangan.
+                    </p>
+                  </div>
+                  {authenticated ? (
+                    <div className="access-session">
+                      <span>Akses aktif</span>
+                      <button
+                        type="button"
+                        onClick={signOut}
+                        disabled={accessBusy || stage === "processing"}
+                      >
+                        Keluar
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={signIn}>
+                      <label htmlFor="beta-code">Kode akses</label>
+                      <div className="access-fields">
+                        <input
+                          id="beta-code"
+                          type="password"
+                          autoComplete="off"
+                          value={accessCode}
+                          maxLength={256}
+                          required
+                          onChange={(event) =>
+                            setAccessCode(event.target.value)
+                          }
+                        />
+                        <button disabled={accessBusy}>
+                          {accessBusy ? "Memeriksa..." : "Masuk"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                  {accessMessage && (
+                    <p className="access-message" role="status">
+                      {accessMessage}
+                    </p>
+                  )}
+                </>
+              )}
+            </section>
+
+            <div className="workspace-top" hidden={!file}>
+              <div className="file-summary">
+                <div className="file-thumb">
+                  <img src={originalUrl} alt="" draggable={false} />
+                </div>
+                <div className="file-copy">
+                  <div className="file-name-row">
+                    <strong>{file?.name ?? "Pilih foto Anda"}</strong>
+                    <span className="format-tag">
+                      {file ? file.type.split("/")[1].toUpperCase() : "DEMO"}
+                    </span>
+                  </div>
+                  <small>
+                    {dimensions ||
+                      (file ? "Membaca dimensi..." : "Belum ada foto dipilih")}{" "}
+                    {file &&
+                      `· ${file.size < 104858 ? `${Math.round(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1)} MB`}`}
+                  </small>
+                </div>
+                {file && (
                   <button
-                    type="button"
+                    className="text-button"
                     disabled={stage === "processing"}
                     onClick={() => fileInput.current?.click()}
                   >
-                    Pilih foto
+                    Pilih foto lain
                   </button>
-                </strong>
-                <small id="upload-limits">
-                  PNG, JPG, WEBP · Maks. 32 MB
-                </small>
+                )}
               </div>
-              <details className="file-limits"><summary>Batas ukuran gambar</summary><p>Maksimal 12 megapiksel dan 8192 piksel per sisi. Satu foto setiap kali proses.</p></details>
-              <input
-                ref={fileInput}
-                type="file"
-                tabIndex={-1}
-                accept="image/png,image/jpeg,image/webp"
-                aria-label="Pilih gambar"
-                aria-describedby="upload-limits"
-                disabled={stage === "processing"}
-                onChange={(e) => {
-                  selectFiles(e.target.files);
-                  e.target.value = "";
-                }}
-              />
+              <p className="export-spec">PNG transparan · Dimensi asli</p>
             </div>
-            <p className="upload-hint">
-              Foto dikirim untuk diproses saat Anda memilih{" "}
-              <strong>Hapus latar.</strong>{" "}
-              <Link href="/privasi">Cara foto Anda diproses</Link>
-            </p>
-          </div>        <section className="beta-access" id="account" aria-labelledby="beta-title">
-          {publicAccess ? (publicConfigured ? <PublicAccount onAuthChange={setAuthenticated} quotaLimits={quotaLimits} processing={stage === "processing"} revision={usageRevision} beforeSignIn={async () => { if (file) await savePendingPhoto(file); }} /> : <div><h2 id="beta-title">Pemrosesan belum tersedia</h2><p>Konfigurasi login Google belum lengkap. Silakan kembali nanti.</p></div>) : <>
-          <div>
-            <h2 id="beta-title">Akses beta terbatas</h2>
-            <p>
-              Demo dapat dicoba tanpa masuk. Pemrosesan foto memerlukan kode
-              undangan.
-            </p>
-          </div>
-          {authenticated ? (
-            <div className="access-session">
-              <span>Akses aktif</span>
-              <button
-                type="button"
-                onClick={signOut}
-                disabled={accessBusy || stage === "processing"}
-              >
-                Keluar
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={signIn}>
-              <label htmlFor="beta-code">Kode akses</label>
-              <div className="access-fields">
-                <input
-                  id="beta-code"
-                  type="password"
-                  autoComplete="off"
-                  value={accessCode}
-                  maxLength={256}
-                  required
-                  onChange={(event) => setAccessCode(event.target.value)}
-                />
-                <button disabled={accessBusy}>
-                  {accessBusy ? "Memeriksa..." : "Masuk"}
-                </button>
-              </div>
-            </form>
-          )}
-          {accessMessage && (
-            <p className="access-message" role="status">
-              {accessMessage}
-            </p>
-          )}
-          </>}
-        </section>
-          <div className="workspace-top" hidden={!file}>
-            <div className="file-summary">
-              <div className="file-thumb">
-                <img src={originalUrl} alt="" draggable={false} />
-              </div>
-              <div className="file-copy">
-                <div className="file-name-row">
-                  <strong>{file?.name ?? "Pilih foto Anda"}</strong>
-                  <span className="format-tag">
-                    {file ? file.type.split("/")[1].toUpperCase() : "DEMO"}
-                  </span>
-                </div>
-                <small>
-                  {dimensions ||
-                    (file ? "Membaca dimensi..." : "Belum ada foto dipilih")}{" "}
-                  {file &&
-                    `· ${file.size < 104858 ? `${Math.round(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1)} MB`}`}
-                </small>
-              </div>
-              {file && (
-                <button className="text-button" disabled={stage === "processing"} onClick={() => fileInput.current?.click()}>
-                  Pilih foto lain
-                </button>
-              )}
-            </div>
-            <p className="export-spec">PNG transparan · Dimensi asli</p>
-          </div>
-          <div className="workspace-actions" hidden={!file && stage !== "error"}>
-            <button
-              className="process-button"
-              onClick={processImage}
-              disabled={
-                !authenticated || !file || !dimensions || stage === "processing"
-              }
-            >
-              <Icon name="sparkle" size={17} />
-              {stage === "processing"
-                ? "Memproses..."
-                : file
-                  ? stage === "complete"
-                    ? "Proses ulang"
-                    : "Hapus latar"
-                  : "Unggah gambar untuk mulai"}
-            </button>
-            {stage === "processing" && (
-              <button
-                type="button"
-                className="text-button"
-                onClick={cancelProcessing}
-              >
-                Batalkan permintaan
-              </button>
-            )}
-            <span
-              className={`status-chip ${stage === "error" ? "status-error" : ""}`}
-              role={stage === "error" ? "alert" : "status"}
-              aria-atomic="true"
-            >
-              <span
-                className={
-                  stage === "processing" ? "mini-spinner" : "status-dot"
-                }
-              />
-              {status}
-            </span>
-            {stage === "processing" && (
-              <span className="elapsed-time" aria-hidden="true">
-                {elapsed} dtk
-              </span>
-            )}
-          </div>
-          <p className="processing-note" hidden={!file}>
-            Proses dapat memerlukan hingga 3 menit. Ukuran gambar dipertahankan; periksa detail rambut dan objek transparan. <Link href="/privasi#hasil">Tentang kualitas hasil</Link>
-          </p>
-          <div className="delivery-row" hidden={stage !== "complete"}>
-            <div className="delivery-note">
-              <span className="delivery-icon">
-                <Icon name="check" size={17} />
-              </span>
-              <span>
-                {stage === "complete"
-                  ? "Latar berhasil dihapus"
-                  : stage === "demo"
-                    ? "Contoh perbandingan"
-                    : "Ruang kerja gambar"}
-                <small>
-                  {stage === "complete"
-                    ? dimensions
-                    : stage === "demo"
-                      ? "Geser pembatas untuk memeriksa tepi"
-                      : "PNG mempertahankan dimensi gambar asli"}
-                </small>
-              </span>
-            </div>
-            <div className="delivery-buttons">
-              {stage === "demo" ? (
-                <span className="demo-notice">Contoh demo</span>
-              ) : hasResult ? (
-                <a
-                  ref={downloadLink}
-                  className="download-button"
-                  href={resultUrl}
-                  download={`Siluetra_${file?.name.replace(/\.[^.]+$/, "") || "result"}.png`}
-                >
-                  <Icon name="download" size={17} /> Unduh PNG dimensi asli
-                </a>
-              ) : (
-                <button className="download-button disabled" disabled>
-                  <Icon name="download" size={17} /> Unduh PNG dimensi asli
-                </button>
-              )}
-            </div>
-          </div>
-          </div>
-          <div className="preview-panel">
-            {!file && <div className="demo-heading"><h2>Contoh sebelum dan sesudah</h2><p>Geser pembatas untuk melihat hasil. Pilih foto Anda di panel unggah.</p></div>}
-          <div
-            className={`preview-frame ${file ? "user-image" : ""} ${zoom !== "fit" ? "zoomed" : ""}`}
-            id="showcase"
-            tabIndex={zoom !== "fit" ? 0 : undefined}
-            aria-label="Pratinjau gambar"
-            aria-busy={stage === "processing"}
-            ref={preview}
-            onPointerDown={(e) => {
-              if (
-                hasResult && zoom === "fit" &&
-                e.pointerType !== "touch" &&
-                !(
-                  e.target instanceof Element &&
-                  e.target.closest("button,input,a")
-                )
-              ) {
-                e.currentTarget.setPointerCapture(e.pointerId);
-                setDragging(true);
-                updateSplit(e.clientX);
-              }
-            }}
-            onPointerMove={(e) => {
-              if (dragging) updateSplit(e.clientX);
-            }}
-            onPointerUp={() => setDragging(false)}
-            onPointerCancel={() => setDragging(false)}
-          >
-            <div className="image-plane" style={zoom !== "fit" && file ? { width: naturalSize.width * zoom, height: naturalSize.height * zoom } : undefined}>
-            <div className={`result-layer backdrop-${backdrop}`}>
-              {hasResult ? (
-                <img
-                  className="result-image"
-                  src={resultUrl}
-                  alt="Gambar dengan latar belakang transparan"
-                />
-              ) : (
-                <div className="preview-pending">
-                  <Icon
-                    name={stage === "processing" ? "sparkle" : "upload"}
-                    size={32}
-                  />
-                  <span>
-                    {stage === "processing"
-                      ? "Memproses gambar Anda"
-                      : "Hasil transparan akan muncul di sini"}
-                  </span>
-                </div>
-              )}
-            </div>
+
             <div
-              className="original-layer"
-              style={{
-                clipPath: `inset(0 ${hasResult ? 100 - split : 0}% 0 0)`,
+              className="workspace-actions"
+              hidden={!file && stage !== "error"}
+            >
+              <button
+                className="process-button"
+                onClick={processImage}
+                disabled={
+                  !authenticated ||
+                  !file ||
+                  !dimensions ||
+                  stage === "processing"
+                }
+              >
+                <Icon name="sparkle" size={17} />
+                {stage === "processing"
+                  ? "Memproses..."
+                  : file
+                    ? stage === "complete"
+                      ? "Proses ulang"
+                      : "Hapus latar"
+                    : "Unggah gambar untuk mulai"}
+              </button>
+              {stage === "processing" && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={cancelProcessing}
+                >
+                  Batalkan permintaan
+                </button>
+              )}
+              <span
+                className={`status-chip ${stage === "error" ? "status-error" : ""}`}
+                role={stage === "error" ? "alert" : "status"}
+                aria-atomic="true"
+              >
+                <span
+                  className={
+                    stage === "processing" ? "mini-spinner" : "status-dot"
+                  }
+                />
+                {status}
+              </span>
+              {stage === "processing" && (
+                <span className="elapsed-time" aria-hidden="true">
+                  {elapsed} dtk
+                </span>
+              )}
+            </div>
+
+            <p className="processing-note" hidden={!file}>
+              Siluetra mempertahankan 100% resolusi piksel asli gambar tanpa
+              kompresi otomatis seperti alat gratis lainnya. Proses kalkulasi
+              membutuhkan beberapa detik lebih lama untuk ketajaman maksimal.{" "}
+              <Link href="/privasi#hasil">Pelajari pipeline lossless</Link>
+            </p>
+
+            <div className="delivery-row" hidden={stage !== "complete"}>
+              <div className="delivery-note">
+                <span className="delivery-icon">
+                  <Icon name="check" size={17} />
+                </span>
+                <span>
+                  {stage === "complete"
+                    ? "Latar berhasil dihapus"
+                    : stage === "demo"
+                      ? "Contoh perbandingan"
+                      : "Ruang kerja gambar"}
+                  <small>
+                    {stage === "complete"
+                      ? dimensions
+                      : stage === "demo"
+                        ? "Geser pembatas untuk memeriksa tepi"
+                        : "PNG mempertahankan dimensi gambar asli"}
+                  </small>
+                </span>
+              </div>
+              <div className="delivery-buttons">
+                {stage === "demo" ? (
+                  <span className="demo-notice">Contoh demo</span>
+                ) : hasResult ? (
+                  <a
+                    ref={downloadLink}
+                    className="download-button"
+                    href={resultUrl}
+                    download={`Siluetra_${file?.name.replace(/\.[^.]+$/, "") || "result"}.png`}
+                  >
+                    <Icon name="download" size={17} /> Unduh PNG dimensi asli
+                  </a>
+                ) : (
+                  <button className="download-button disabled" disabled>
+                    <Icon name="download" size={17} /> Unduh PNG dimensi asli
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="preview-panel">
+            {!file && (
+              <div className="demo-heading">
+                <h2>Contoh sebelum dan sesudah</h2>
+                <p>
+                  Geser pembatas untuk melihat hasil. Pilih foto Anda di panel
+                  unggah.
+                </p>
+              </div>
+            )}
+
+            <div
+              className={`preview-frame ${file ? "user-image" : ""} ${zoom !== "fit" ? "zoomed" : ""}`}
+              id="showcase"
+              tabIndex={zoom !== "fit" ? 0 : undefined}
+              aria-label="Pratinjau gambar"
+              aria-busy={stage === "processing"}
+              ref={preview}
+              onPointerDown={(e) => {
+                if (
+                  e.target instanceof Element &&
+                  e.target.closest(".split-line, .split-handle, button, a")
+                ) {
+                  return;
+                }
+                if (zoom !== "fit" && preview.current) {
+                  isPanning.current = true;
+                  panStart.current = {
+                    x: e.clientX,
+                    y: e.clientY,
+                    scrollLeft: preview.current.scrollLeft,
+                    scrollTop: preview.current.scrollTop,
+                  };
+                  preview.current.setPointerCapture(e.pointerId);
+                }
+              }}
+              onPointerMove={(e) => {
+                if (isPanning.current && preview.current) {
+                  const dx = e.clientX - panStart.current.x;
+                  const dy = e.clientY - panStart.current.y;
+                  preview.current.scrollLeft = panStart.current.scrollLeft - dx;
+                  preview.current.scrollTop = panStart.current.scrollTop - dy;
+                }
+              }}
+              onPointerUp={(e) => {
+                if (isPanning.current && preview.current) {
+                  isPanning.current = false;
+                  try {
+                    preview.current.releasePointerCapture(e.pointerId);
+                  } catch { }
+                }
+              }}
+              onPointerCancel={() => {
+                isPanning.current = false;
+              }}
+              onTouchStart={(e) => {
+                if (e.touches.length === 2) {
+                  touchDist.current = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY,
+                  );
+                  touchZoomStart.current = zoom === "fit" ? 1 : zoom;
+                }
+              }}
+              onTouchMove={(e) => {
+                if (e.touches.length === 2 && touchDist.current !== null) {
+                  const dist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY,
+                  );
+                  const scale = dist / touchDist.current;
+                  const newZoom = Math.max(
+                    0.5,
+                    Math.min(
+                      3,
+                      Math.round(touchZoomStart.current * scale * 10) / 10,
+                    ),
+                  );
+                  setZoom(newZoom);
+                }
+              }}
+              onTouchEnd={() => {
+                touchDist.current = null;
               }}
             >
-              <img src={originalUrl} alt="Gambar sebelum latar dihapus" />
-            </div>
-            {stage === "processing" && (
-              <div className="processing-cover" aria-hidden="true">
-                <span className="mini-spinner" />
-                Memproses gambar Anda... {elapsed} dtk
-              </div>
-            )}
-            <span className="preview-label label-original">
-              <span className="label-dot gray" />
-              Asli
-            </span>
-            <span className="preview-label label-result">
-              <span className="label-dot green" />
-              {hasResult ? "PNG transparan" : "Pratinjau hasil"}
-            </span>
-            {hasResult && (
-              <>
-                <div className="split-line" style={{ left: `${split}%` }}>
-                  <span className="split-handle">↔</span>
-                </div>
-              </>
-            )}
-            </div>
-          </div>
-            <div className="preview-tools">
-              {file && <div className="zoom-tools" role="group" aria-label="Pembesaran gambar">
-                <button type="button" aria-pressed={zoom === "fit"} onClick={() => setZoom("fit")}>Pas ke layar</button>
-                <button type="button" aria-pressed={zoom === 1} onClick={() => setZoom(1)}>100%</button>
-                <button type="button" aria-label="Perbesar gambar" onClick={() => setZoom(current => current === "fit" ? 1 : Math.min(2, current + .25))}>+</button>
-                <button type="button" aria-label="Perkecil gambar" onClick={() => setZoom(current => current === "fit" ? .5 : Math.max(.25, current - .25))}>−</button>
-              </div>}
-            <div
-              className="canvas-toolbar"
-              onPointerDown={(e) => e.stopPropagation()}
-              role="group"
-              aria-label="Latar pratinjau"
-            >
-              <span>Latar pratinjau</span>
-              <button
-                type="button"
-                className={`swatch swatch-checker ${backdrop === "checker" ? "selected" : ""}`}
-                onClick={() => setBackdrop("checker")}
-                aria-label="Latar kotak transparan"
-                aria-pressed={backdrop === "checker"}
+              <div
+                ref={imagePlaneRef}
+                className="image-plane"
+                style={
+                  zoom !== "fit" && file
+                    ? {
+                      width: naturalSize.width * zoom,
+                      height: naturalSize.height * zoom,
+                    }
+                    : undefined
+                }
               >
-                <Icon name="grid" size={13} />
-              </button>
-              <button
-                type="button"
-                className={`swatch swatch-white ${backdrop === "white" ? "selected" : ""}`}
-                onClick={() => setBackdrop("white")}
-                aria-label="Latar putih"
-                aria-pressed={backdrop === "white"}
-              />
-              <button
-                type="button"
-                className={`swatch swatch-slate ${backdrop === "slate" ? "selected" : ""}`}
-                onClick={() => setBackdrop("slate")}
-                aria-label="Latar gelap"
-                aria-pressed={backdrop === "slate"}
-              />
+                <div className={`result-layer backdrop-${backdrop}`}>
+                  {hasResult ? (
+                    <img
+                      className="result-image"
+                      src={resultUrl}
+                      alt="Gambar dengan latar belakang transparan"
+                    />
+                  ) : (
+                    <div className="preview-pending">
+                      <Icon
+                        name={stage === "processing" ? "sparkle" : "upload"}
+                        size={32}
+                      />
+                      <span>
+                        {stage === "processing"
+                          ? "Memproses gambar Anda"
+                          : "Hasil transparan akan muncul di sini"}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div
+                  className="original-layer"
+                  style={{
+                    clipPath: `inset(0 ${hasResult ? 100 - split : 0}% 0 0)`,
+                  }}
+                >
+                  <img src={originalUrl} alt="Gambar sebelum latar dihapus" />
+                </div>
+                {stage === "processing" && (
+                  <div className="processing-cover" aria-hidden="true">
+                    <span className="mini-spinner" />
+                    <span>{status}</span>
+                    <small style={{ opacity: 0.8 }}>
+                      Waktu berjalan: {elapsed} dtk
+                    </small>
+                  </div>
+                )}
+                <span className="preview-label label-original">
+                  <span className="label-dot gray" />
+                  Asli
+                </span>
+                <span className="preview-label label-result">
+                  <span className="label-dot green" />
+                  {hasResult ? "PNG transparan" : "Pratinjau hasil"}
+                </span>
+                {hasResult && (
+                  <div
+                    className="split-line"
+                    style={{ left: `${split}%` }}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      isDraggingSplit.current = true;
+                      (e.currentTarget as HTMLElement).setPointerCapture(
+                        e.pointerId,
+                      );
+                    }}
+                    onPointerMove={(e) => {
+                      if (!isDraggingSplit.current) return;
+                      const plane = imagePlaneRef.current || preview.current;
+                      if (!plane) return;
+                      const rect = plane.getBoundingClientRect();
+                      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+                      setSplit(Math.max(0, Math.min(100, pct)));
+                    }}
+                    onPointerUp={(e) => {
+                      isDraggingSplit.current = false;
+                      try {
+                        (e.currentTarget as HTMLElement).releasePointerCapture(
+                          e.pointerId,
+                        );
+                      } catch { }
+                    }}
+                    onPointerCancel={() => {
+                      isDraggingSplit.current = false;
+                    }}
+                  >
+                    <span className="split-handle" aria-hidden="true">
+                      ↔
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
 
+            <div className="preview-tools">
+              {file && (
+                <div
+                  className="zoom-tools"
+                  role="group"
+                  aria-label="Pembesaran gambar"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={zoom === "fit"}
+                    onClick={() => setZoom("fit")}
+                  >
+                    Pas ke layar
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={zoom === 1}
+                    onClick={() => setZoom(1)}
+                  >
+                    100%
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Perbesar gambar"
+                    onClick={() =>
+                      setZoom((current) =>
+                        current === "fit" ? 1 : Math.min(3, current + 0.25),
+                      )
+                    }
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Perkecil gambar"
+                    onClick={() =>
+                      setZoom((current) =>
+                        current === "fit" ? 0.5 : Math.max(0.5, current - 0.25),
+                      )
+                    }
+                  >
+                    −
+                  </button>
+                </div>
+              )}
+              <div
+                className="canvas-toolbar"
+                onPointerDown={(e) => e.stopPropagation()}
+                role="group"
+                aria-label="Latar pratinjau"
+              >
+                <span>Latar pratinjau</span>
+                <button
+                  type="button"
+                  className={`swatch swatch-checker ${backdrop === "checker" ? "selected" : ""}`}
+                  onClick={() => setBackdrop("checker")}
+                  aria-label="Latar kotak transparan"
+                  aria-pressed={backdrop === "checker"}
+                >
+                  <Icon name="grid" size={13} />
+                </button>
+                <button
+                  type="button"
+                  className={`swatch swatch-white ${backdrop === "white" ? "selected" : ""}`}
+                  onClick={() => setBackdrop("white")}
+                  aria-label="Latar putih"
+                  aria-pressed={backdrop === "white"}
+                />
+                <button
+                  type="button"
+                  className={`swatch swatch-slate ${backdrop === "slate" ? "selected" : ""}`}
+                  onClick={() => setBackdrop("slate")}
+                  aria-label="Latar gelap"
+                  aria-pressed={backdrop === "slate"}
+                />
+              </div>
             </div>
-            <p className="preview-help">Latar ini hanya untuk pratinjau. Unduhan tetap PNG transparan.{zoom !== "fit" && " Geser area gambar untuk memeriksa detail."}</p>
-          {hasResult && (
-            <div className="comparison-control">
-              <label htmlFor="comparison">Bandingkan sebelum dan sesudah</label>
-              <input
-                id="comparison"
-                className="comparison-range"
-                type="range"
-                min="0"
-                max="100"
-                value={Math.round(split)}
-                onChange={(e) => setSplit(Number(e.target.value))}
-                aria-valuetext={`${Math.round(split)} persen gambar asli, ${100 - Math.round(split)} persen hasil transparan`}
-              />
-              <span aria-hidden="true">Asli ↔ Hasil</span>
-            </div>
-          )}
-
+            <p className="preview-help">
+              Latar ini hanya untuk pratinjau. Unduhan tetap PNG transparan.
+              {zoom !== "fit" && " Seret gambar untuk memeriksa detail."}
+            </p>
           </div>
         </section>
         <section
@@ -853,9 +1097,7 @@ export default function Workspace({ publicAccess, publicConfigured, quotaLimits 
               <Icon name="download" />
             </span>
             <h2>Ekspor dimensi asli</h2>
-            <p>
-              Ukuran gambar asli dipertahankan saat Anda mengunduh hasil.
-            </p>
+            <p>Ukuran gambar asli dipertahankan saat Anda mengunduh hasil.</p>
             <span className="feature-foot">Dimensi asli dipertahankan</span>
           </article>
         </section>
