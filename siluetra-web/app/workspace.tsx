@@ -4,6 +4,12 @@
 import { useEffect, useRef, useState } from "react";
 import { composePng } from "@/lib/compose-png";
 import {
+  composeStudio,
+  isStudioActive,
+  STUDIO_BACKGROUNDS,
+  type StudioShadow,
+} from "@/lib/studio-export";
+import {
   imageHeaderSize,
   assertImageSize,
   MAX_FILE_BYTES,
@@ -177,6 +183,11 @@ export default function Workspace({
   const [usageRevision, setUsageRevision] = useState(0);
   const [split, setSplit] = useState(52);
   const [backdrop, setBackdrop] = useState<Backdrop>("checker");
+  const [studioBg, setStudioBg] = useState<string>("transparent");
+  const [studioCustom, setStudioCustom] = useState("#ffffff");
+  const [studioShadow, setStudioShadow] = useState<StudioShadow>("none");
+  const [studioIntensity, setStudioIntensity] = useState(0.5);
+  const [studioRender, setStudioRender] = useState({ key: "", url: "" });
   const [dropActive, setDropActive] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -196,6 +207,10 @@ export default function Workspace({
   const panStart = useRef({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
   const touchDist = useRef<number | null>(null);
   const touchZoomStart = useRef<number>(1);
+  const fitScale = () => {
+    const w = imagePlaneRef.current?.getBoundingClientRect().width ?? 0;
+    return naturalSize.width && w ? w / naturalSize.width : 1;
+  };
 
   useEffect(
     () => () => {
@@ -233,20 +248,21 @@ export default function Workspace({
     const el = preview.current;
     if (!el) return;
     const handleWheel = (e: WheelEvent) => {
-      if (!file) return;
+      if (!file || !(e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
       const delta = e.deltaY < 0 ? 0.25 : -0.25;
       setZoom((prev) => {
-        const current = prev === "fit" ? 1 : prev;
+        const current = prev === "fit" ? fitScale() : prev;
         return Math.max(
-          0.5,
+          0.1,
           Math.min(3, Math.round((current + delta) * 100) / 100),
         );
       });
     };
     el.addEventListener("wheel", handleWheel, { passive: false });
     return () => el.removeEventListener("wheel", handleWheel);
-  }, [file]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file, naturalSize.width]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -504,6 +520,62 @@ export default function Workspace({
   }, []);
 
   const hasResult = stage === "demo" || stage === "complete";
+
+  const studioColor =
+    studioBg === "custom"
+      ? studioCustom
+      : (STUDIO_BACKGROUNDS.find((b) => b.id === studioBg)?.color ?? null);
+  const studioActive =
+    stage === "complete" &&
+    isStudioActive({
+      background: studioColor,
+      shadow: studioShadow,
+      intensity: studioIntensity,
+    });
+  const studioKey = `${studioColor}|${studioShadow}|${studioIntensity}`;
+  const renderKey = `${resultUrl}|${studioKey}`;
+  const studioUrl = studioRender.key === renderKey ? studioRender.url : "";
+
+  // Render the studio version (background + shadow) fully in the browser.
+  useEffect(() => {
+    if (stage !== "complete" || !resultUrl || !studioActive) return;
+    const controller = new AbortController();
+    let created: string | null = null;
+    const timer = setTimeout(async () => {
+      try {
+        const subject = await loadImage(resultUrl);
+        const blob = await composeStudio(
+          subject,
+          {
+            background: studioColor,
+            shadow: studioShadow,
+            intensity: studioIntensity,
+          },
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        created = URL.createObjectURL(blob);
+        setStudioRender({ key: renderKey, url: created });
+      } catch {
+        /* keep previous render; it is ignored when its key is stale */
+      }
+    }, 120);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+      if (created) {
+        const old = created;
+        setTimeout(() => URL.revokeObjectURL(old), 1000);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, resultUrl, studioActive, studioKey]);
+
+  const exportUrl = studioActive && studioUrl ? studioUrl : resultUrl;
+  const exportBase = file?.name.replace(/\.[^.]+$/, "") || "result";
+  const exportName = studioActive
+    ? `Siluetra_${exportBase}_studio.png`
+    : `Siluetra_${exportBase}.png`;
 
   return (
     <div className="site-shell">
@@ -781,10 +853,10 @@ export default function Workspace({
                   <a
                     ref={downloadLink}
                     className="download-button"
-                    href={resultUrl}
-                    download={`Siluetra_${file?.name.replace(/\.[^.]+$/, "") || "result"}.png`}
+                    href={exportUrl}
+                    download={exportName}
                   >
-                    <Icon name="download" size={17} /> Unduh PNG dimensi asli
+                    <Icon name="download" size={17} /> {studioActive ? "Unduh PNG studio" : "Unduh PNG dimensi asli"}
                   </a>
                 ) : (
                   <button className="download-button disabled" disabled>
@@ -856,7 +928,7 @@ export default function Workspace({
                     e.touches[0].clientX - e.touches[1].clientX,
                     e.touches[0].clientY - e.touches[1].clientY,
                   );
-                  touchZoomStart.current = zoom === "fit" ? 1 : zoom;
+                  touchZoomStart.current = zoom === "fit" ? fitScale() : zoom;
                 }
               }}
               onTouchMove={(e) => {
@@ -867,7 +939,7 @@ export default function Workspace({
                   );
                   const scale = dist / touchDist.current;
                   const newZoom = Math.max(
-                    0.5,
+                    0.1,
                     Math.min(
                       3,
                       Math.round(touchZoomStart.current * scale * 10) / 10,
@@ -896,7 +968,7 @@ export default function Workspace({
                   {hasResult ? (
                     <img
                       className="result-image"
-                      src={resultUrl}
+                      src={studioActive && studioUrl ? studioUrl : resultUrl}
                       alt="Gambar dengan latar belakang transparan"
                     />
                   ) : (
@@ -1003,7 +1075,7 @@ export default function Workspace({
                     aria-label="Perbesar gambar"
                     onClick={() =>
                       setZoom((current) =>
-                        current === "fit" ? 1 : Math.min(3, current + 0.25),
+                        Math.min(3, (current === "fit" ? fitScale() : current) + 0.25),
                       )
                     }
                   >
@@ -1014,7 +1086,7 @@ export default function Workspace({
                     aria-label="Perkecil gambar"
                     onClick={() =>
                       setZoom((current) =>
-                        current === "fit" ? 0.5 : Math.max(0.5, current - 0.25),
+                        Math.max(0.1, (current === "fit" ? fitScale() : current) - 0.25),
                       )
                     }
                   >
@@ -1054,6 +1126,87 @@ export default function Workspace({
                 />
               </div>
             </div>
+            <div className="studio-panel" hidden={stage !== "complete"}>
+              <div className="studio-head">
+                <span className="studio-title">
+                  <Icon name="sparkle" size={15} /> Studio Siluetra
+                </span>
+                <span className="studio-badge">Di perangkat Anda</span>
+              </div>
+              <div className="studio-body">
+                <div className="studio-group" role="group" aria-label="Warna latar">
+                  <span className="studio-label">Latar</span>
+                  <div className="studio-swatches">
+                    {STUDIO_BACKGROUNDS.map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        title={b.label}
+                        aria-label={`Latar ${b.label}`}
+                        aria-pressed={studioBg === b.id}
+                        className={`studio-swatch ${b.color ? "" : "is-clear"} ${studioBg === b.id ? "selected" : ""}`}
+                        style={b.color ? { background: b.color } : undefined}
+                        onClick={() => setStudioBg(b.id)}
+                      >
+                        {studioBg === b.id && <Icon name="check" size={13} />}
+                      </button>
+                    ))}
+                    <label
+                      className={`studio-swatch studio-custom ${studioBg === "custom" ? "selected" : ""}`}
+                      style={{ background: studioCustom }}
+                      title="Warna kustom"
+                    >
+                      <input
+                        type="color"
+                        aria-label="Warna latar kustom"
+                        value={studioCustom}
+                        onChange={(e) => {
+                          setStudioCustom(e.target.value);
+                          setStudioBg("custom");
+                        }}
+                      />
+                      <span aria-hidden="true">+</span>
+                    </label>
+                  </div>
+                </div>
+                <div className="studio-group" role="group" aria-label="Bayangan">
+                  <span className="studio-label">Bayangan</span>
+                  <div className="studio-seg">
+                    {(
+                      [
+                        ["none", "Tanpa"],
+                        ["contact", "Kontak"],
+                        ["drop", "Drop"],
+                        ["both", "Keduanya"],
+                      ] as [StudioShadow, string][]
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={studioShadow === id}
+                        onClick={() => setStudioShadow(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <label className="studio-group studio-range">
+                  <span className="studio-label">Intensitas</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={studioIntensity}
+                    disabled={studioShadow === "none"}
+                    onChange={(e) => setStudioIntensity(Number(e.target.value))}
+                  />
+                  <output>{Math.round(studioIntensity * 100)}%</output>
+                </label>
+              </div>
+            </div>
+
             <p className="preview-help">
               Latar ini hanya untuk pratinjau. Unduhan tetap PNG transparan.
               {zoom !== "fit" && " Seret gambar untuk memeriksa detail."}
