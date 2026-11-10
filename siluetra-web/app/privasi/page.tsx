@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { siteUrl } from "@/lib/site-url";
 import { publicAccessEnabled } from "@/lib/access-mode";
+import SupportLink from "./support-link";
 
 export const metadata: Metadata = { title: "Privasi & bantuan — Siluetra", description: "Cara Siluetra memproses foto, mengelola akses, dan membatasi pemakaian layanan.", ...(siteUrl() ? { alternates: { canonical: "/privasi" } } : {}) };
 
@@ -29,6 +30,6 @@ export default function Privacy() {
     <h2 id="hasil">Batas hasil dan pembatalan</h2>
     <p>Ekspor mempertahankan dimensi asli, sementara detail mask dihitung hingga 1024 px. Rambut, kaca, bayangan dan detail kecil dapat menghasilkan pemisahan yang kurang tepat. Pembatalan menghentikan penantian di browser; proses komputasi yang sudah dimulai mungkin tetap berjalan dan dihitung dalam kuota.</p>
     <h2 id="kontak">Bantuan</h2>
-    <p>{support && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(support) ? <>Hubungi <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(support)}`} target="_blank" rel="noopener noreferrer">{support}</a>.</> : "Hubungi pengelola yang memberikan kode undangan Anda."} Saat melaporkan kegagalan, sertakan pesan error dan ID permintaan bila tersedia. Jangan kirim kode akses atau foto privat melalui kanal publik.</p>
+    <p>{support && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(support) ? <>Hubungi <SupportLink email={support} />.</> : "Hubungi pengelola yang memberikan kode undangan Anda."} Saat melaporkan kegagalan, sertakan pesan error dan ID permintaan bila tersedia. Jangan kirim kode akses atau foto privat melalui kanal publik.</p>
   </main>;
 }

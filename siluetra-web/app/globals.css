@@ -2484,3 +2484,26 @@ main {
 .studio-range input{width:130px;accent-color:#6c58c4}
 .studio-range output{font:11px var(--font-mono),monospace;color:#5d5675;min-width:32px}
 .studio-range input:disabled{opacity:.4}
+
+.support-link-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    vertical-align: baseline;
+}
+.support-copy-btn {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid #c8c5d3;
+    background: #f4f3f7;
+    color: #4a4458;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+}
+.support-copy-btn:hover {
+    background: #eae7f2;
+    border-color: #9d96b8;
+}
+
