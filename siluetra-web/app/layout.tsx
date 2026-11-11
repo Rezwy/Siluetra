@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { siteUrl } from "@/lib/site-url";
 
@@ -11,9 +10,6 @@ const satoshi = localFont({
   display: "swap",
   weight: "300 900",
 });
-
-const space = Space_Grotesk({ variable: "--font-space", subsets: ["latin"] });
-const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -44,12 +40,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="id"
-      className={`${space.variable} ${mono.variable} ${satoshi.variable}`}
-    >
+    <html lang="id" className={satoshi.variable}>
       <body className={satoshi.className}>{children}</body>
     </html>
   );

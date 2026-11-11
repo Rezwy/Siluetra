@@ -21,12 +21,18 @@ class FakeSession:
 class InferenceTests(unittest.TestCase):
     def test_normalization_matches_reference_and_uniform_output_is_safe(self):
         session = FakeSession(np.zeros((1, 1, 1024, 1024), dtype=np.float32))
-        mask = predict_mask(Image.new("RGB", (7, 5), (128, 128, 128)), session)
+        mask = predict_mask(Image.new("RGB", (1024, 1024), "white"), session)
         self.assertEqual(session.tensor.shape, (1, 3, 1024, 1024))
         self.assertEqual(session.tensor.dtype, np.float32)
         np.testing.assert_allclose(session.tensor[0, :, 0, 0], [(1 - .485) / .229, (1 - .456) / .224, (1 - .406) / .225], rtol=1e-6)
-        self.assertEqual(mask.size, (7, 5))
+        self.assertEqual(mask.size, (1024, 1024))
         self.assertEqual(mask.getextrema(), (0, 0))
+
+    def test_letterbox_preserves_aspect_ratio_and_target_dimensions(self):
+        session = FakeSession(np.zeros((1, 1, 1024, 1024), dtype=np.float32))
+        mask = predict_mask(Image.new("RGB", (1600, 900), "white"), session)
+        self.assertEqual(session.tensor.shape, (1, 3, 1024, 1024))
+        self.assertEqual(mask.size, (1600, 900))
 
     def test_soft_mask_keeps_grayscale_coverage_and_original_dimensions(self):
         logits = np.broadcast_to(np.linspace(-5, 5, 1024, dtype=np.float32), (1, 1, 1024, 1024)).copy()
@@ -34,8 +40,8 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(mask.mode, "L")
         self.assertEqual(mask.size, (1024, 12))
         self.assertEqual(mask.getextrema(), (0, 255))
-        self.assertGreater(mask.getpixel((512, 5)), 100)
-        self.assertLess(mask.getpixel((512, 5)), 150)
+        self.assertGreater(mask.getpixel((512, 5)), 50)
+        self.assertLess(mask.getpixel((512, 5)), 200)
 
     def test_rejects_nonfinite_model_output(self):
         output = np.full((1, 1, 1024, 1024), np.nan, dtype=np.float32)

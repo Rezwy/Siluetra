@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import PublicAccount from "./public-account";
 import { useLang } from "@/lib/i18n";
+import { useBrushController, BrushCanvas, BrushToolbar } from "./brush-editor";
 import { savePendingPhoto, takePendingPhoto } from "@/lib/pending-photo";
 
 type Stage = "demo" | "selected" | "processing" | "complete" | "error";
@@ -24,11 +25,11 @@ type Backdrop = "checker" | "white" | "slate";
 const demoOriginal = "/demo-before.jpg";
 const demoResult = "/demo-after.png";
 
-function Icon({
+export function Icon({
   name,
   size = 18,
 }: {
-  name: "upload" | "download" | "sparkle" | "check" | "grid" | "arrow" | "user";
+  name: "upload" | "download" | "sparkle" | "check" | "grid" | "arrow" | "user" | "brush" | "eraser" | "undo";
   size?: number;
 }) {
   const paths = {
@@ -60,6 +61,25 @@ function Icon({
       </>
     ),
     arrow: <path d="M5 12h14m0 0-5-5m5 5-5 5" />,
+    brush: (
+      <>
+        <path d="m18 2 4 4-14 14H4v-4L18 2z" />
+        <path d="m14.5 5.5 4 4" />
+      </>
+    ),
+    eraser: (
+      <>
+        <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
+        <path d="M22 21H7" />
+        <path d="m5 11 9 9" />
+      </>
+    ),
+    undo: (
+      <>
+        <path d="M3 7v6h6" />
+        <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+      </>
+    ),
     user: (
       <>
         <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
@@ -190,6 +210,7 @@ export default function Workspace({
   const [studioShadow, setStudioShadow] = useState<StudioShadow>("none");
   const [studioIntensity, setStudioIntensity] = useState(0.5);
   const [studioRender, setStudioRender] = useState({ key: "", url: "" });
+  const [brushMode, setBrushMode] = useState(false);
   const [dropActive, setDropActive] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -213,6 +234,20 @@ export default function Workspace({
     const w = imagePlaneRef.current?.getBoundingClientRect().width ?? 0;
     return naturalSize.width && w ? w / naturalSize.width : 1;
   };
+  const brush = useBrushController({
+    originalUrl,
+    resultUrl,
+    active: brushMode,
+    onApply: (newBlob) => {
+      const newUrl = URL.createObjectURL(newBlob);
+      if (resultObject.current) URL.revokeObjectURL(resultObject.current);
+      resultObject.current = newUrl;
+      setResultUrl(newUrl);
+      setBrushMode(false);
+      setStatus(t("Koreksi kuas berhasil diterapkan."));
+    },
+    onCancel: () => setBrushMode(false),
+  });
 
   useEffect(
     () => () => {
@@ -360,6 +395,7 @@ export default function Workspace({
       resultObject.current = null;
       setOriginalUrl(url);
       setResultUrl("");
+      setBrushMode(false);
       setFile(next);
       setZoom("fit");
       setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight });
@@ -400,6 +436,7 @@ export default function Workspace({
     setFile(null);
     setOriginalUrl(demoOriginal);
     setResultUrl(demoResult);
+    setBrushMode(false);
     setStage("demo");
     setZoom("fit");
     setStatus("Contoh hasil — unggah foto Anda untuk mulai.");
@@ -413,7 +450,7 @@ export default function Workspace({
     activeRequest.current = controller;
     setElapsed(0);
     setStage("processing");
-    setStatus("1/3 Menyiapkan buffer piksel resolusi penuh di memori browser...");
+    setStatus("1/3 Menyiapkan gambar...");
     try {
       const original = await loadImage(originalUrl);
       const image_base64 = await getBase64(original);
@@ -423,7 +460,7 @@ export default function Workspace({
       if (version !== imageVersion.current) return;
 
       setStatus(
-        "2/3 Menghitung mask segmentasi AI subjek (BiRefNet 1024px inference)...",
+        "2/3 AI memproses pemisahan latar...",
       );
       const response = await fetch("/api/remove-background", {
         method: "POST",
@@ -458,9 +495,7 @@ export default function Workspace({
       )
         throw new Error(data.message || "Hasil pemrosesan tidak valid.");
 
-      setStatus(
-        `3/3 Menggabungkan alpha mask ke dimensi asli ${original.naturalWidth} × ${original.naturalHeight} px (Lossless)...`,
-      );
+      setStatus("3/3 Menyusun hasil kualitas tinggi...");
       const mask = await loadImage(`data:image/png;base64,${data.mask_base64}`);
       if (version !== imageVersion.current) return;
       const inferenceScale = Math.min(
@@ -784,7 +819,7 @@ export default function Workspace({
                   </>
                 ) : (
                   <>
-                    <Icon name="sparkle" size={17} />
+                    <Icon name="sparkle" size={19} />
                     {stage === "processing"
                       ? t("Memproses...")
                       : file
@@ -965,6 +1000,23 @@ export default function Workspace({
                     : undefined
                 }
               >
+                {brushMode && hasResult ? (
+                  <BrushCanvas
+                    canvasRef={brush.canvasRef}
+                    backdrop={backdrop}
+                    loading={brush.loading}
+                    tool={brush.tool}
+                    brushSize={brush.brushSize}
+                    cursor={brush.cursor}
+                    setCursor={brush.setCursor}
+                    handlePointerDown={brush.handlePointerDown}
+                    handlePointerMove={brush.handlePointerMove}
+                    handlePointerUp={brush.handlePointerUp}
+                    handlePointerEnter={brush.handlePointerEnter}
+                    t={t}
+                  />
+                ) : (
+                  <>
                 <div className={`result-layer backdrop-${backdrop}`}>
                   {hasResult ? (
                     <img
@@ -1047,9 +1099,27 @@ export default function Workspace({
                     </span>
                   </div>
                 )}
+                  </>
+                )}
               </div>
             </div>
 
+            {brushMode && hasResult && (
+              <BrushToolbar
+                tool={brush.tool}
+                setTool={brush.setTool}
+                brushSize={brush.brushSize}
+                setBrushSize={brush.setBrushSize}
+                canUndo={brush.canUndo}
+                onUndo={brush.undo}
+                onReset={brush.reset}
+                onCancel={brush.cancel}
+                onApply={brush.apply}
+                applying={brush.applying}
+                loading={brush.loading}
+                t={t}
+              />
+            )}
             <div className="preview-tools">
               {file && (
                 <div
@@ -1208,6 +1278,19 @@ export default function Workspace({
               </div>
             </div>
 
+            {stage === "complete" && (
+              <div className="studio-brush-action">
+                <button
+                  type="button"
+                  className={`studio-brush-toggle-btn ${brushMode ? "active" : ""}`}
+                  onClick={() => setBrushMode((v) => !v)}
+                  title={t("Koreksi manual dengan kuas hapus atau pulihkan")}
+                >
+                  <Icon name={brushMode ? "check" : "brush"} size={16} />
+                  <span>{brushMode ? t("Tutup Kuas") : t("Koreksi Kuas (Hapus/Pulihkan)")}</span>
+                </button>
+              </div>
+            )}
             <p className="preview-help">
               {t("Latar ini hanya untuk pratinjau. Unduhan tetap PNG transparan.")}
               {zoom !== "fit" && " " + t("Seret gambar untuk memeriksa detail.")}

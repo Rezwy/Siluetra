@@ -39,7 +39,7 @@ def download_model(model_name):
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .pip_install("onnxruntime==1.31.0", "numpy==2.5.4", "fastapi==0.143.0", "Pillow==12.3.0")
+    .pip_install("onnxruntime==1.31.0", "numpy==2.5.4", "scipy==1.15.2", "fastapi==0.143.0", "Pillow==12.3.0")
     .env({"OMP_NUM_THREADS": "4", "SILUETRA_MODEL_NAME": MODEL_NAME, "SILUETRA_MODAL_APP": APP_NAME})
     .run_function(download_model, kwargs={"model_name": MODEL_NAME})
     .add_local_file("backend/third_party/rembg-LICENSE.txt", "/opt/siluetra/rembg-LICENSE.txt", copy=True)
