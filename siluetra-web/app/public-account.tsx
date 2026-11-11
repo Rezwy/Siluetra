@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLang } from "@/lib/i18n";
 
 function GoogleLogo({ size = 18 }: { size?: number }) {
   return (
@@ -38,6 +39,7 @@ export default function PublicAccount({
   revision: number;
   beforeSignIn: () => Promise<void>;
 }) {
+  const { lang, t } = useLang();
   const [email, setEmail] = useState<string | null>(null);
   const [usage, setUsage] = useState<{
     account: { remaining: number; limit: number; resetsAt: number | null };
@@ -152,13 +154,13 @@ export default function PublicAccount({
 
   const resetLabel = (time: number | null) =>
     time
-      ? new Intl.DateTimeFormat("id-ID", {
+      ? new Intl.DateTimeFormat(lang === "en" ? "en-US" : "id-ID", {
         day: "numeric",
         month: "short",
         hour: "2-digit",
         minute: "2-digit",
       }).format(time)
-      : "dimulai saat proses pertama";
+      : t("dimulai saat proses pertama");
 
   const remainingQuota = usage?.account.remaining ?? 0;
   const maxQuota = usage?.account.limit || quotaLimits.perAccount;
@@ -178,7 +180,7 @@ export default function PublicAccount({
               </span>
               <span className="account-badge-sub">
                 <span className="live-dot-mini" aria-hidden="true" />
-                Akun Google aktif
+                {t("Akun Google aktif")}
               </span>
             </div>
           </div>
@@ -187,7 +189,7 @@ export default function PublicAccount({
             className="account-logout-btn"
             disabled={checking || busy || processing}
             onClick={signOut}
-            title="Keluar dari akun"
+            title={t("Keluar dari akun")}
           >
             <svg
               width="14"
@@ -204,14 +206,14 @@ export default function PublicAccount({
               <polyline points="16 17 21 12 16 7" />
               <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
-            <span>{busy ? "Keluar..." : "Keluar"}</span>
+            <span>{busy ? t("Keluar...") : t("Keluar")}</span>
           </button>
         </div>
       ) : (
         <div className="account-intro">
-          <h2 id="beta-title">Masuk untuk memproses</h2>
+          <h2 id="beta-title">{t("Masuk untuk memproses")}</h2>
           <p>
-            Masuk dengan Google untuk mendapatkan {quotaLimits.perAccount} percobaan setiap 24 jam dengan hasil resolusi penuh.
+            {t("Masuk dengan Google untuk mendapatkan")} {quotaLimits.perAccount} {t("percobaan setiap 24 jam dengan hasil resolusi penuh.")}
           </p>
           <button
             type="button"
@@ -221,7 +223,7 @@ export default function PublicAccount({
             onClick={signIn}
           >
             <GoogleLogo size={18} />
-            <span>{checking ? "Memeriksa..." : busy ? "Menghubungkan..." : "Masuk dengan Google"}</span>
+            <span>{checking ? t("Memeriksa...") : busy ? t("Menghubungkan...") : t("Masuk dengan Google")}</span>
           </button>
         </div>
       )}
@@ -229,9 +231,9 @@ export default function PublicAccount({
       {email && (
         <div className="quota-box" role="status">
           <div className="quota-header-row">
-            <span className="quota-title">Kuota Harian</span>
+            <span className="quota-title">{t("Kuota Harian")}</span>
             <span className="quota-badge-pill">
-              {remainingQuota} / {maxQuota} percobaan
+              {remainingQuota} / {maxQuota} {t("percobaan")}
             </span>
           </div>
 
@@ -243,26 +245,25 @@ export default function PublicAccount({
           </div>
 
           <span className="quota-subtext">
-            Kuota tersedia kembali: {resetLabel(usage?.account.resetsAt ?? null)}.
+            {t("Kuota tersedia kembali:")} {resetLabel(usage?.account.resetsAt ?? null)}.
             {usage?.shared && (
-              <> Kapasitas bersama tersisa {usage.shared.remaining} dari {usage.shared.limit}.</>
+              <> {t("Kapasitas bersama tersisa")} {usage.shared.remaining} {t("dari")} {usage.shared.limit}.</>
             )}
           </span>
         </div>
       )}
 
       <details className="quota-details">
-        <summary>Tentang kuota dan batas penggunaan</summary>
+        <summary>{t("Tentang kuota dan batas penggunaan")}</summary>
         <p>
-          Maksimal {quotaLimits.perAccount} percobaan per akun dan{" "}
-          {quotaLimits.global} percobaan bersama setiap 24 jam. Kuota berlaku
-          di semua perangkat dengan akun Google yang sama.
+          {t("Maksimal")} {quotaLimits.perAccount} {t("percobaan per akun dan")}{" "}
+          {quotaLimits.global} {t("percobaan bersama setiap 24 jam. Kuota berlaku di semua perangkat dengan akun Google yang sama.")}
         </p>
       </details>
 
       {message && (
         <p className="access-message" role="status">
-          {message}
+          {t(message)}
         </p>
       )}
     </>

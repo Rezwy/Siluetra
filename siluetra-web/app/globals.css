@@ -2507,3 +2507,7 @@ main {
     border-color: #9d96b8;
 }
 
+
+.lang-switch{display:inline-flex;border:1px solid #6c58c4;border-radius:999px;overflow:hidden;margin-right:6px;background:#fff}
+.lang-switch button{border:0;cursor:pointer;font:700 11px var(--font-mono),monospace;letter-spacing:.04em;padding:5px 11px;background:#fff;color:#5d5675;transition:background .15s,color .15s}
+.lang-switch button[aria-pressed=true]{background:#6c58c4;color:#fff}

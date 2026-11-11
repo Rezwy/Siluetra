@@ -16,6 +16,7 @@ import {
 } from "@/lib/image-limits";
 import Link from "next/link";
 import PublicAccount from "./public-account";
+import { useLang } from "@/lib/i18n";
 import { savePendingPhoto, takePendingPhoto } from "@/lib/pending-photo";
 
 type Stage = "demo" | "selected" | "processing" | "complete" | "error";
@@ -163,6 +164,7 @@ export default function Workspace({
   publicConfigured: boolean;
   quotaLimits: { perAccount: number; global: number };
 }) {
+  const { lang, setLang, t } = useLang();
   const [authenticated, setAuthenticated] = useState(false);
   const [accessCode, setAccessCode] = useState("");
   const [accessMessage, setAccessMessage] = useState(
@@ -580,10 +582,10 @@ export default function Workspace({
   return (
     <div className="site-shell">
       <a className="skip-link" href="#workspace">
-        Lewati navigasi, ke ruang kerja
+        {t("Lewati navigasi, ke ruang kerja")}
       </a>
       <header className="site-header">
-        <a className="brand" href="#top" aria-label="Siluetra, kembali ke atas">
+        <a className="brand" href="#top" aria-label={t("Siluetra, kembali ke atas")}>
           <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
             <defs>
               <mask id="siluetra-brand-cut">
@@ -599,16 +601,20 @@ export default function Workspace({
           </svg>
           <span>Siluetra</span>
         </a>
-        <nav aria-label="Navigasi utama">
-          <a href="#features">Fitur</a>
-          <a href="#showcase">Pratinjau</a>
+        <nav aria-label={t("Navigasi utama")}>
+          <div className="lang-switch" role="group" aria-label="Language / Bahasa">
+            <button type="button" aria-pressed={lang === "id"} onClick={() => setLang("id")}>IND</button>
+            <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>ENG</button>
+          </div>
+          <a href="#features">{t("Fitur")}</a>
+          <a href="#showcase">{t("Pratinjau")}</a>
           {authenticated ? (
             <button
               type="button"
               className="nav-profile-btn"
               onClick={() => setShowProfileModal(true)}
-              aria-label="Buka detail akun dan kuota"
-              title="Profil Akun"
+              aria-label={t("Buka detail akun dan kuota")}
+              title={t("Profil Akun")}
             >
               <Icon name="user" size={19} />
               <span className="profile-active-dot" aria-hidden="true" />
@@ -619,7 +625,7 @@ export default function Workspace({
               className="nav-cta"
               onClick={() => setShowAuthModal(true)}
             >
-              Mulai <Icon name="arrow" size={15} />
+              {t("Mulai")} <Icon name="arrow" size={15} />
             </button>
           )}
         </nav>
@@ -628,13 +634,12 @@ export default function Workspace({
       <main id="top">
         <section className="hero" aria-labelledby="hero-title">
           <p className="hero-kicker">
-            <span className="live-dot" /> Hapus latar foto ·{" "}
-            {publicAccess ? "Akun Google gratis" : "Beta terbatas"}
+            <span className="live-dot" /> {t("Hapus latar foto ·")}{" "}
+            {publicAccess ? t("Akun Google gratis") : t("Beta terbatas")}
           </p>
-          <h1 id="hero-title">Gambar Anda. Tanpa Latar.</h1>
+          <h1 id="hero-title">{t("Gambar Anda. Tanpa Latar.")}</h1>
           <p className="hero-description">
-            Hapus latar foto dan unduh PNG transparan pada dimensi aslinya.
-            Pilih foto, hapus latar, lalu unduh hasilnya.
+            {t("Hapus latar foto dan unduh PNG transparan pada dimensi aslinya. Pilih foto, hapus latar, lalu unduh hasilnya.")}
           </p>
         </section>
 
@@ -642,14 +647,14 @@ export default function Workspace({
           className="workspace"
           id="workspace"
           tabIndex={-1}
-          aria-label="Ruang kerja Siluetra"
+          aria-label={t("Ruang kerja Siluetra")}
         >
           <div className="work-controls">
             <div className="upload-row" id="upload">
               <div
                 className={`dropzone ${dropActive ? "drop-active" : ""}`}
                 role="group"
-                aria-label="Area unggah satu gambar"
+                aria-label={t("Area unggah satu gambar")}
                 aria-disabled={stage === "processing"}
                 onDragEnter={(e) => {
                   e.preventDefault();
@@ -684,23 +689,22 @@ export default function Workspace({
                 <div>
                   <strong>
                     {dropActive
-                      ? "Lepaskan gambar untuk diunggah"
-                      : "Tarik foto ke sini, atau "}
+                      ? t("Lepaskan gambar untuk diunggah")
+                      : t("Tarik foto ke sini, atau") + " "}
                     <button
                       type="button"
                       disabled={stage === "processing"}
                       onClick={() => fileInput.current?.click()}
                     >
-                      Pilih foto
+                      {t("Pilih foto")}
                     </button>
                   </strong>
-                  <small id="upload-limits">PNG, JPG, WEBP · Maks. 32 MB</small>
+                  <small id="upload-limits">{t("PNG, JPG, WEBP · Maks. 32 MB")}</small>
                 </div>
                 <details className="file-limits">
-                  <summary>Batas ukuran gambar</summary>
+                  <summary>{t("Batas ukuran gambar")}</summary>
                   <p>
-                    Maksimal 12 megapiksel dan 8192 piksel per sisi. Satu foto
-                    setiap kali proses.
+                    {t("Maksimal 12 megapiksel dan 8192 piksel per sisi. Satu foto setiap kali proses.")}
                   </p>
                 </details>
                 <input
@@ -708,7 +712,7 @@ export default function Workspace({
                   type="file"
                   tabIndex={-1}
                   accept="image/png,image/jpeg,image/webp"
-                  aria-label="Pilih gambar"
+                  aria-label={t("Pilih gambar")}
                   aria-describedby="upload-limits"
                   disabled={stage === "processing"}
                   onChange={(e) => {
@@ -718,9 +722,9 @@ export default function Workspace({
                 />
               </div>
               <p className="upload-hint">
-                Foto dikirim untuk diproses saat Anda memilih{" "}
-                <strong>Hapus latar.</strong>{" "}
-                <Link href="/privasi">Cara foto Anda diproses</Link>
+                {t("Foto dikirim untuk diproses saat Anda memilih")}{" "}
+                <strong>{t("Hapus latar.")}</strong>{" "}
+                <Link href="/privasi">{t("Cara foto Anda diproses")}</Link>
               </p>
             </div>
 
@@ -731,14 +735,14 @@ export default function Workspace({
                 </div>
                 <div className="file-copy">
                   <div className="file-name-row">
-                    <strong>{file?.name ?? "Pilih foto Anda"}</strong>
+                    <strong>{file?.name ?? t("Pilih foto Anda")}</strong>
                     <span className="format-tag">
                       {file ? file.type.split("/")[1].toUpperCase() : "DEMO"}
                     </span>
                   </div>
                   <small>
                     {dimensions ||
-                      (file ? "Membaca dimensi..." : "Belum ada foto dipilih")}{" "}
+                      (file ? t("Membaca dimensi...") : t("Belum ada foto dipilih"))}{" "}
                     {file &&
                       `· ${file.size < 104858 ? `${Math.round(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1)} MB`}`}
                   </small>
@@ -749,11 +753,11 @@ export default function Workspace({
                     disabled={stage === "processing"}
                     onClick={() => fileInput.current?.click()}
                   >
-                    Pilih foto lain
+                    {t("Pilih foto lain")}
                   </button>
                 )}
               </div>
-              <p className="export-spec">PNG transparan · Dimensi asli</p>
+              <p className="export-spec">{t("PNG transparan · Dimensi asli")}</p>
             </div>
 
             <div
@@ -776,18 +780,18 @@ export default function Workspace({
                 {!authenticated ? (
                   <>
                     <GoogleLogo size={18} />
-                    Masuk Google untuk Hapus Latar
+                    {t("Masuk Google untuk Hapus Latar")}
                   </>
                 ) : (
                   <>
                     <Icon name="sparkle" size={17} />
                     {stage === "processing"
-                      ? "Memproses..."
+                      ? t("Memproses...")
                       : file
                         ? stage === "complete"
-                          ? "Proses ulang"
-                          : "Hapus latar"
-                        : "Unggah gambar untuk mulai"}
+                          ? t("Proses ulang")
+                          : t("Hapus latar")
+                        : t("Unggah gambar untuk mulai")}
                   </>
                 )}
               </button>
@@ -797,7 +801,7 @@ export default function Workspace({
                   className="text-button"
                   onClick={cancelProcessing}
                 >
-                  Batalkan permintaan
+                  {t("Batalkan permintaan")}
                 </button>
               )}
               <span
@@ -810,20 +814,18 @@ export default function Workspace({
                     stage === "processing" ? "mini-spinner" : "status-dot"
                   }
                 />
-                {status}
+                {t(status)}
               </span>
               {stage === "processing" && (
                 <span className="elapsed-time" aria-hidden="true">
-                  {elapsed} dtk
+                  {elapsed} {t("dtk")}
                 </span>
               )}
             </div>
 
             <p className="processing-note" hidden={!file}>
-              Siluetra mempertahankan 100% resolusi piksel asli gambar tanpa
-              kompresi otomatis seperti alat gratis lainnya. Proses kalkulasi
-              membutuhkan beberapa detik lebih lama untuk ketajaman maksimal.{" "}
-              <Link href="/privasi#hasil">Pelajari pipeline lossless</Link>
+              {t("Siluetra mempertahankan 100% resolusi piksel asli gambar tanpa kompresi otomatis seperti alat gratis lainnya. Proses kalkulasi membutuhkan beberapa detik lebih lama untuk ketajaman maksimal.")}{" "}
+              <Link href="/privasi#hasil">{t("Pelajari pipeline lossless")}</Link>
             </p>
 
             <div className="delivery-row" hidden={stage !== "complete"}>
@@ -833,22 +835,22 @@ export default function Workspace({
                 </span>
                 <span>
                   {stage === "complete"
-                    ? "Latar berhasil dihapus"
+                    ? t("Latar berhasil dihapus")
                     : stage === "demo"
-                      ? "Contoh perbandingan"
-                      : "Ruang kerja gambar"}
+                      ? t("Contoh perbandingan")
+                      : t("Ruang kerja gambar")}
                   <small>
                     {stage === "complete"
                       ? dimensions
                       : stage === "demo"
-                        ? "Geser pembatas untuk memeriksa tepi"
-                        : "PNG mempertahankan dimensi gambar asli"}
+                        ? t("Geser pembatas untuk memeriksa tepi")
+                        : t("PNG mempertahankan dimensi gambar asli")}
                   </small>
                 </span>
               </div>
               <div className="delivery-buttons">
                 {stage === "demo" ? (
-                  <span className="demo-notice">Contoh demo</span>
+                  <span className="demo-notice">{t("Contoh demo")}</span>
                 ) : hasResult ? (
                   <a
                     ref={downloadLink}
@@ -856,11 +858,11 @@ export default function Workspace({
                     href={exportUrl}
                     download={exportName}
                   >
-                    <Icon name="download" size={17} /> {studioActive ? "Unduh PNG studio" : "Unduh PNG dimensi asli"}
+                    <Icon name="download" size={17} /> {studioActive ? t("Unduh PNG studio") : t("Unduh PNG dimensi asli")}
                   </a>
                 ) : (
                   <button className="download-button disabled" disabled>
-                    <Icon name="download" size={17} /> Unduh PNG dimensi asli
+                    <Icon name="download" size={17} /> {t("Unduh PNG dimensi asli")}
                   </button>
                 )}
               </div>
@@ -870,10 +872,9 @@ export default function Workspace({
           <div className="preview-panel">
             {!file && (
               <div className="demo-heading">
-                <h2>Contoh sebelum dan sesudah</h2>
+                <h2>{t("Contoh sebelum dan sesudah")}</h2>
                 <p>
-                  Geser pembatas untuk melihat hasil. Pilih foto Anda di panel
-                  unggah.
+                  {t("Geser pembatas untuk melihat hasil. Pilih foto Anda di panel unggah.")}
                 </p>
               </div>
             )}
@@ -882,7 +883,7 @@ export default function Workspace({
               className={`preview-frame ${file ? "user-image" : ""} ${zoom !== "fit" ? "zoomed" : ""}`}
               id="showcase"
               tabIndex={zoom !== "fit" ? 0 : undefined}
-              aria-label="Pratinjau gambar"
+              aria-label={t("Pratinjau gambar")}
               aria-busy={stage === "processing"}
               ref={preview}
               onPointerDown={(e) => {
@@ -969,7 +970,7 @@ export default function Workspace({
                     <img
                       className="result-image"
                       src={studioActive && studioUrl ? studioUrl : resultUrl}
-                      alt="Gambar dengan latar belakang transparan"
+                      alt={t("Gambar dengan latar belakang transparan")}
                     />
                   ) : (
                     <div className="preview-pending">
@@ -979,8 +980,8 @@ export default function Workspace({
                       />
                       <span>
                         {stage === "processing"
-                          ? "Memproses gambar Anda"
-                          : "Hasil transparan akan muncul di sini"}
+                          ? t("Memproses gambar Anda")
+                          : t("Hasil transparan akan muncul di sini")}
                       </span>
                     </div>
                   )}
@@ -991,24 +992,24 @@ export default function Workspace({
                     clipPath: `inset(0 ${hasResult ? 100 - split : 0}% 0 0)`,
                   }}
                 >
-                  <img src={originalUrl} alt="Gambar sebelum latar dihapus" />
+                  <img src={originalUrl} alt={t("Gambar sebelum latar dihapus")} />
                 </div>
                 {stage === "processing" && (
                   <div className="processing-cover" aria-hidden="true">
                     <span className="mini-spinner" />
-                    <span>{status}</span>
+                    <span>{t(status)}</span>
                     <small style={{ opacity: 0.8 }}>
-                      Waktu berjalan: {elapsed} dtk
+                      {t("Waktu berjalan:")} {elapsed} {t("dtk")}
                     </small>
                   </div>
                 )}
                 <span className="preview-label label-original">
                   <span className="label-dot gray" />
-                  Asli
+                  {t("Asli")}
                 </span>
                 <span className="preview-label label-result">
                   <span className="label-dot green" />
-                  {hasResult ? "PNG transparan" : "Pratinjau hasil"}
+                  {hasResult ? t("PNG transparan") : t("Pratinjau hasil")}
                 </span>
                 {hasResult && (
                   <div
@@ -1054,14 +1055,14 @@ export default function Workspace({
                 <div
                   className="zoom-tools"
                   role="group"
-                  aria-label="Pembesaran gambar"
+                  aria-label={t("Pembesaran gambar")}
                 >
                   <button
                     type="button"
                     aria-pressed={zoom === "fit"}
                     onClick={() => setZoom("fit")}
                   >
-                    Pas ke layar
+                    {t("Pas ke layar")}
                   </button>
                   <button
                     type="button"
@@ -1072,7 +1073,7 @@ export default function Workspace({
                   </button>
                   <button
                     type="button"
-                    aria-label="Perbesar gambar"
+                    aria-label={t("Perbesar gambar")}
                     onClick={() =>
                       setZoom((current) =>
                         Math.min(3, (current === "fit" ? fitScale() : current) + 0.25),
@@ -1083,7 +1084,7 @@ export default function Workspace({
                   </button>
                   <button
                     type="button"
-                    aria-label="Perkecil gambar"
+                    aria-label={t("Perkecil gambar")}
                     onClick={() =>
                       setZoom((current) =>
                         Math.max(0.1, (current === "fit" ? fitScale() : current) - 0.25),
@@ -1098,14 +1099,14 @@ export default function Workspace({
                 className="canvas-toolbar"
                 onPointerDown={(e) => e.stopPropagation()}
                 role="group"
-                aria-label="Latar pratinjau"
+                aria-label={t("Latar pratinjau")}
               >
-                <span>Latar pratinjau</span>
+                <span>{t("Latar pratinjau")}</span>
                 <button
                   type="button"
                   className={`swatch swatch-checker ${backdrop === "checker" ? "selected" : ""}`}
                   onClick={() => setBackdrop("checker")}
-                  aria-label="Latar kotak transparan"
+                  aria-label={t("Latar kotak transparan")}
                   aria-pressed={backdrop === "checker"}
                 >
                   <Icon name="grid" size={13} />
@@ -1114,14 +1115,14 @@ export default function Workspace({
                   type="button"
                   className={`swatch swatch-white ${backdrop === "white" ? "selected" : ""}`}
                   onClick={() => setBackdrop("white")}
-                  aria-label="Latar putih"
+                  aria-label={t("Latar putih")}
                   aria-pressed={backdrop === "white"}
                 />
                 <button
                   type="button"
                   className={`swatch swatch-slate ${backdrop === "slate" ? "selected" : ""}`}
                   onClick={() => setBackdrop("slate")}
-                  aria-label="Latar gelap"
+                  aria-label={t("Latar gelap")}
                   aria-pressed={backdrop === "slate"}
                 />
               </div>
@@ -1129,20 +1130,20 @@ export default function Workspace({
             <div className="studio-panel" hidden={stage !== "complete"}>
               <div className="studio-head">
                 <span className="studio-title">
-                  <Icon name="sparkle" size={15} /> Studio Siluetra
+                  <Icon name="sparkle" size={15} /> {t("Studio Siluetra")}
                 </span>
-                <span className="studio-badge">Di perangkat Anda</span>
+                <span className="studio-badge">{t("Di perangkat Anda")}</span>
               </div>
               <div className="studio-body">
-                <div className="studio-group" role="group" aria-label="Warna latar">
-                  <span className="studio-label">Latar</span>
+                <div className="studio-group" role="group" aria-label={t("Warna latar")}>
+                  <span className="studio-label">{t("Latar")}</span>
                   <div className="studio-swatches">
                     {STUDIO_BACKGROUNDS.map((b) => (
                       <button
                         key={b.id}
                         type="button"
-                        title={b.label}
-                        aria-label={`Latar ${b.label}`}
+                        title={t(b.label)}
+                        aria-label={`${t("Latar")} ${t(b.label)}`}
                         aria-pressed={studioBg === b.id}
                         className={`studio-swatch ${b.color ? "" : "is-clear"} ${studioBg === b.id ? "selected" : ""}`}
                         style={b.color ? { background: b.color } : undefined}
@@ -1154,11 +1155,11 @@ export default function Workspace({
                     <label
                       className={`studio-swatch studio-custom ${studioBg === "custom" ? "selected" : ""}`}
                       style={{ background: studioCustom }}
-                      title="Warna kustom"
+                      title={t("Warna kustom")}
                     >
                       <input
                         type="color"
-                        aria-label="Warna latar kustom"
+                        aria-label={t("Warna latar kustom")}
                         value={studioCustom}
                         onChange={(e) => {
                           setStudioCustom(e.target.value);
@@ -1169,8 +1170,8 @@ export default function Workspace({
                     </label>
                   </div>
                 </div>
-                <div className="studio-group" role="group" aria-label="Bayangan">
-                  <span className="studio-label">Bayangan</span>
+                <div className="studio-group" role="group" aria-label={t("Bayangan")}>
+                  <span className="studio-label">{t("Bayangan")}</span>
                   <div className="studio-seg">
                     {(
                       [
@@ -1186,13 +1187,13 @@ export default function Workspace({
                         aria-pressed={studioShadow === id}
                         onClick={() => setStudioShadow(id)}
                       >
-                        {label}
+                        {t(label)}
                       </button>
                     ))}
                   </div>
                 </div>
                 <label className="studio-group studio-range">
-                  <span className="studio-label">Intensitas</span>
+                  <span className="studio-label">{t("Intensitas")}</span>
                   <input
                     type="range"
                     min={0}
@@ -1208,8 +1209,8 @@ export default function Workspace({
             </div>
 
             <p className="preview-help">
-              Latar ini hanya untuk pratinjau. Unduhan tetap PNG transparan.
-              {zoom !== "fit" && " Seret gambar untuk memeriksa detail."}
+              {t("Latar ini hanya untuk pratinjau. Unduhan tetap PNG transparan.")}
+              {zoom !== "fit" && " " + t("Seret gambar untuk memeriksa detail.")}
             </p>
           </div>
         </section>
@@ -1217,46 +1218,44 @@ export default function Workspace({
         <section
           className="features"
           id="features"
-          aria-label="Keunggulan Siluetra"
+          aria-label={t("Keunggulan Siluetra")}
         >
           <article>
             <span className="feature-glyph" aria-hidden="true">
               <Icon name="sparkle" />
             </span>
-            <h2>Periksa detail tepi</h2>
+            <h2>{t("Periksa detail tepi")}</h2>
             <p>
-              Periksa rambut dan detail kecil pada hasil. Kualitas dapat berbeda
-              untuk setiap foto.
+              {t("Periksa rambut dan detail kecil pada hasil. Kualitas dapat berbeda untuk setiap foto.")}
             </p>
-            <span className="feature-foot">Hasil perlu diperiksa</span>
+            <span className="feature-foot">{t("Hasil perlu diperiksa")}</span>
           </article>
           <article>
             <span className="feature-glyph" aria-hidden="true">
               <Icon name="grid" />
             </span>
-            <h2>Transparansi PNG</h2>
+            <h2>{t("Transparansi PNG")}</h2>
             <p>
-              Bandingkan hasil pada latar kotak, putih, atau gelap sebelum
-              mengunduh.
+              {t("Bandingkan hasil pada latar kotak, putih, atau gelap sebelum mengunduh.")}
             </p>
-            <span className="feature-foot">Siap diunduh sebagai PNG</span>
+            <span className="feature-foot">{t("Siap diunduh sebagai PNG")}</span>
           </article>
           <article>
             <span className="feature-glyph" aria-hidden="true">
               <Icon name="download" />
             </span>
-            <h2>Ekspor dimensi asli</h2>
-            <p>Ukuran gambar asli dipertahankan saat Anda mengunduh hasil.</p>
-            <span className="feature-foot">Dimensi asli dipertahankan</span>
+            <h2>{t("Ekspor dimensi asli")}</h2>
+            <p>{t("Ukuran gambar asli dipertahankan saat Anda mengunduh hasil.")}</p>
+            <span className="feature-foot">{t("Dimensi asli dipertahankan")}</span>
           </article>
         </section>
       </main>
 
       <footer className="site-footer">
         <span>© Siluetra</span>
-        <Link href="/privasi">Privasi & bantuan</Link>
-        <span>Ruang untuk gambar Anda.</span>
-        <a href="#top">Kembali ke atas ↑</a>
+        <Link href="/privasi">{t("Privasi & bantuan")}</Link>
+        <span>{t("Ruang untuk gambar Anda.")}</span>
+        <a href="#top">{t("Kembali ke atas ↑")}</a>
       </footer>
 
       {/* POPUP MODAL LOGIN GOOGLE (KETIKA BELUM LOGIN) */}
@@ -1272,16 +1271,16 @@ export default function Workspace({
             type="button"
             className="auth-modal-close"
             onClick={() => setShowAuthModal(false)}
-            aria-label="Tutup popup"
+            aria-label={t("Tutup popup")}
           >
             ✕
           </button>
           <div className="auth-modal-badge">
             <GoogleLogo size={24} />
           </div>
-          <h3>Masuk ke Siluetra</h3>
+          <h3>{t("Masuk ke Siluetra")}</h3>
           <p>
-            Gunakan akun Google Anda untuk mendapatkan kuota 10 percobaan setiap 24 jam dengan hasil resolusi penuh.
+            {t("Gunakan akun Google Anda untuk mendapatkan kuota 10 percobaan setiap 24 jam dengan hasil resolusi penuh.")}
           </p>
 
           {/* Form POST langsung tanpa mengandalkan tombol tersembunyi */}
@@ -1294,12 +1293,12 @@ export default function Workspace({
           >
             <button type="submit" className="google-popup-btn">
               <GoogleLogo size={18} />
-              <span>Masuk dengan Google</span>
+              <span>{t("Masuk dengan Google")}</span>
             </button>
           </form>
 
           <div className="auth-modal-footer">
-            Gratis · Tanpa kartu kredit · Pemrosesan aman
+            {t("Gratis · Tanpa kartu kredit · Pemrosesan aman")}
           </div>
         </div>
       </div>
@@ -1319,15 +1318,15 @@ export default function Workspace({
                 <Icon name="user" size={20} />
               </span>
               <div>
-                <h3>Profil Akun</h3>
-                <p>Status sesi dan kuota pemrosesan</p>
+                <h3>{t("Profil Akun")}</h3>
+                <p>{t("Status sesi dan kuota pemrosesan")}</p>
               </div>
             </div>
             <button
               type="button"
               className="auth-modal-close"
               onClick={() => setShowProfileModal(false)}
-              aria-label="Tutup profil"
+              aria-label={t("Tutup profil")}
             >
               ✕
             </button>
@@ -1354,22 +1353,22 @@ export default function Workspace({
                 />
               ) : (
                 <div>
-                  <h3>Pemrosesan belum tersedia</h3>
-                  <p>Konfigurasi login Google belum lengkap.</p>
+                  <h3>{t("Pemrosesan belum tersedia")}</h3>
+                  <p>{t("Konfigurasi login Google belum lengkap.")}</p>
                 </div>
               )
             ) : (
               <div>
-                <h3>Akses beta terbatas</h3>
+                <h3>{t("Akses beta terbatas")}</h3>
                 {authenticated ? (
                   <div className="access-session">
-                    <span>Akses aktif</span>
+                    <span>{t("Akses aktif")}</span>
                     <button
                       type="button"
                       onClick={signOut}
                       disabled={accessBusy || stage === "processing"}
                     >
-                      Keluar
+                      {t("Keluar")}
                     </button>
                   </div>
                 ) : (
@@ -1377,10 +1376,10 @@ export default function Workspace({
                     <input
                       type="password"
                       value={accessCode}
-                      placeholder="Kode akses"
+                      placeholder={t("Kode akses")}
                       onChange={(e) => setAccessCode(e.target.value)}
                     />
-                    <button disabled={accessBusy}>Masuk</button>
+                    <button disabled={accessBusy}>{t("Masuk")}</button>
                   </form>
                 )}
               </div>
@@ -1403,7 +1402,7 @@ export default function Workspace({
                 }}
               >
                 <GoogleLogo size={16} />
-                <span>Ganti Akun Google</span>
+                <span>{t("Ganti Akun Google")}</span>
               </button>
             </div>
           )}
