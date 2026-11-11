@@ -20,8 +20,8 @@ import { savePendingPhoto, takePendingPhoto } from "@/lib/pending-photo";
 
 type Stage = "demo" | "selected" | "processing" | "complete" | "error";
 type Backdrop = "checker" | "white" | "slate";
-const demoOriginal = "/sample1.jpg";
-const demoResult = "/sample2.png";
+const demoOriginal = "/demo-before.jpg";
+const demoResult = "/demo-after.png";
 
 function Icon({
   name,
