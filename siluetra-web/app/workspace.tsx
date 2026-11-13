@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- previews use local object URLs from user uploads */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { composePng } from "@/lib/compose-png";
 import {
   composeStudio,
@@ -201,7 +201,7 @@ export default function Workspace({
   );
   const [dimensions, setDimensions] = useState("");
   const [zoom, setZoom] = useState<number | "fit">("fit");
-  const [naturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
+  const [naturalSize, setNaturalSize] = useState({ width: 1024, height: 602 });
   const [usageRevision, setUsageRevision] = useState(0);
   const [split, setSplit] = useState(52);
   const [backdrop, setBackdrop] = useState<Backdrop>("checker");
@@ -228,12 +228,107 @@ export default function Workspace({
   const isDraggingSplit = useRef(false);
   const isPanning = useRef(false);
   const panStart = useRef({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
-  const touchDist = useRef<number | null>(null);
-  const touchZoomStart = useRef<number>(1);
-  const fitScale = () => {
-    const w = imagePlaneRef.current?.getBoundingClientRect().width ?? 0;
-    return naturalSize.width && w ? w / naturalSize.width : 1;
+  const zoomRef = useRef<number | "fit">(zoom);
+  const naturalSizeRef = useRef(naturalSize);
+  const fileRef = useRef(file);
+  const brushModeRef = useRef(brushMode);
+  const pendingScrollRef = useRef<{ left: number; top: number } | null>(null);
+  const pinchRef = useRef<{
+    startDist: number;
+    startZoom: number;
+    relX: number;
+    relY: number;
+  } | null>(null);
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
+
+  const fitScaleFor = (
+    frameEl: HTMLDivElement | null,
+    size: { width: number; height: number },
+    hasUserFile: boolean,
+  ) => {
+    const fw = frameEl?.clientWidth ?? 0;
+    const fh = frameEl?.clientHeight ?? 0;
+    if (!fw || !fh || !size.width || !size.height) return 1;
+    return hasUserFile
+      ? Math.min(fw / size.width, fh / size.height)
+      : Math.max(fw / size.width, fh / size.height);
   };
+
+  const fitScale = () => fitScaleFor(preview.current, naturalSize, Boolean(file));
+
+  const applyZoom = (
+    nextZoom: number | "fit",
+    focalClientX?: number,
+    focalClientY?: number,
+    fixedRel?: { relX: number; relY: number },
+  ) => {
+    const frame = preview.current;
+    const size = naturalSizeRef.current;
+    const hasUserFile = Boolean(fileRef.current);
+    if (!frame || !size.width || !size.height) {
+      setZoom(nextZoom);
+      return;
+    }
+
+    if (nextZoom === "fit") {
+      pendingScrollRef.current = { left: 0, top: 0 };
+      zoomRef.current = "fit";
+      setZoom("fit");
+      return;
+    }
+
+    const fit = fitScaleFor(frame, size, hasUserFile);
+    const clamped = Math.max(Math.min(fit, 0.25), Math.min(4, nextZoom));
+    const rect = frame.getBoundingClientRect();
+    const targetX = focalClientX ?? rect.left + rect.width / 2;
+    const targetY = focalClientY ?? rect.top + rect.height / 2;
+
+    let relX = fixedRel?.relX ?? 0.5;
+    let relY = fixedRel?.relY ?? 0.5;
+
+    if (!fixedRel) {
+      const cur = zoomRef.current;
+      if (cur === "fit") {
+        const dispW = size.width * fit;
+        const dispH = size.height * fit;
+        const imgLeft = rect.left + (frame.clientWidth - dispW) / 2;
+        const imgTop = rect.top + (frame.clientHeight - dispH) / 2;
+        relX = Math.max(0, Math.min(1, (targetX - imgLeft) / dispW));
+        relY = Math.max(0, Math.min(1, (targetY - imgTop) / dispH));
+      } else if (imagePlaneRef.current) {
+        const planeRect = imagePlaneRef.current.getBoundingClientRect();
+        if (planeRect.width > 0 && planeRect.height > 0) {
+          relX = Math.max(0, Math.min(1, (targetX - planeRect.left) / planeRect.width));
+          relY = Math.max(0, Math.min(1, (targetY - planeRect.top) / planeRect.height));
+        }
+      }
+    }
+
+    const nextW = size.width * clamped;
+    const nextH = size.height * clamped;
+    pendingScrollRef.current = {
+      left: Math.max(0, relX * nextW - (targetX - rect.left)),
+      top: Math.max(0, relY * nextH - (targetY - rect.top)),
+    };
+    zoomRef.current = clamped;
+    setZoom(clamped);
+  };
+
+  const applyZoomRef = useRef(applyZoom);
+
+  useLayoutEffect(() => {
+    zoomRef.current = zoom;
+    naturalSizeRef.current = naturalSize;
+    fileRef.current = file;
+    brushModeRef.current = brushMode;
+    applyZoomRef.current = applyZoom;
+    const pending = pendingScrollRef.current;
+    if (pending && preview.current) {
+      preview.current.scrollLeft = pending.left;
+      preview.current.scrollTop = pending.top;
+      pendingScrollRef.current = null;
+    }
+  });
   const brush = useBrushController({
     originalUrl,
     resultUrl,
@@ -284,22 +379,137 @@ export default function Workspace({
   useEffect(() => {
     const el = preview.current;
     if (!el) return;
+
     const handleWheel = (e: WheelEvent) => {
-      if (!file || !(e.ctrlKey || e.metaKey)) return;
+      if (!(e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.25 : -0.25;
-      setZoom((prev) => {
-        const current = prev === "fit" ? fitScale() : prev;
-        return Math.max(
-          0.1,
-          Math.min(3, Math.round((current + delta) * 100) / 100),
-        );
-      });
+      const fit = fitScaleFor(el, naturalSizeRef.current, Boolean(fileRef.current));
+      const cur = zoomRef.current === "fit" ? fit : zoomRef.current;
+      const factor = Math.exp(-e.deltaY * 0.0025);
+      const next = cur * factor;
+      if (next <= fit * 1.03 && e.deltaY > 0) {
+        applyZoomRef.current("fit");
+      } else {
+        applyZoomRef.current(Math.max(fit, Math.min(4, next)), e.clientX, e.clientY);
+      }
     };
+
+    const getTouchDist = (t1: Touch, t2: Touch) =>
+      Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (brushModeRef.current) return;
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        isDraggingSplit.current = false;
+        isPanning.current = false;
+        lastTapRef.current = null;
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dist = getTouchDist(t1, t2);
+        if (dist < 4) return;
+        const midX = (t1.clientX + t2.clientX) / 2;
+        const midY = (t1.clientY + t2.clientY) / 2;
+        const size = naturalSizeRef.current;
+        const fit = fitScaleFor(el, size, Boolean(fileRef.current));
+        const cur = zoomRef.current;
+        const startZoom = cur === "fit" ? fit : cur;
+        const rect = el.getBoundingClientRect();
+
+        let relX = 0.5;
+        let relY = 0.5;
+        if (cur === "fit" && size.width && size.height) {
+          const dispW = size.width * fit;
+          const dispH = size.height * fit;
+          const imgLeft = rect.left + (el.clientWidth - dispW) / 2;
+          const imgTop = rect.top + (el.clientHeight - dispH) / 2;
+          relX = Math.max(0, Math.min(1, (midX - imgLeft) / dispW));
+          relY = Math.max(0, Math.min(1, (midY - imgTop) / dispH));
+        } else if (imagePlaneRef.current) {
+          const planeRect = imagePlaneRef.current.getBoundingClientRect();
+          if (planeRect.width > 0 && planeRect.height > 0) {
+            relX = Math.max(0, Math.min(1, (midX - planeRect.left) / planeRect.width));
+            relY = Math.max(0, Math.min(1, (midY - planeRect.top) / planeRect.height));
+          }
+        }
+
+        pinchRef.current = { startDist: dist, startZoom, relX, relY };
+      } else if (e.touches.length === 1) {
+        const target = e.target instanceof Element ? e.target : null;
+        if (target?.closest(".split-line, .split-handle, button, a")) return;
+        const now = Date.now();
+        const t = e.touches[0];
+        const prev = lastTapRef.current;
+        if (
+          prev &&
+          now - prev.time < 300 &&
+          Math.hypot(t.clientX - prev.x, t.clientY - prev.y) < 32
+        ) {
+          e.preventDefault();
+          lastTapRef.current = null;
+          if (zoomRef.current === "fit") {
+            const fit = fitScaleFor(el, naturalSizeRef.current, Boolean(fileRef.current));
+            applyZoomRef.current(Math.min(4, Math.max(1, fit * 2)), t.clientX, t.clientY);
+          } else {
+            applyZoomRef.current("fit");
+          }
+        } else {
+          lastTapRef.current = { time: now, x: t.clientX, y: t.clientY };
+        }
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (brushModeRef.current) return;
+      if (e.touches.length === 2 && pinchRef.current) {
+        e.preventDefault();
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dist = getTouchDist(t1, t2);
+        const midX = (t1.clientX + t2.clientX) / 2;
+        const midY = (t1.clientY + t2.clientY) / 2;
+        const fit = fitScaleFor(el, naturalSizeRef.current, Boolean(fileRef.current));
+        const rawZoom = pinchRef.current.startZoom * (dist / pinchRef.current.startDist);
+
+        if (zoomRef.current === "fit" && rawZoom <= fit * 1.03) {
+          return;
+        }
+        const next = Math.max(fit, Math.min(4, rawZoom));
+        applyZoomRef.current(next, midX, midY, {
+          relX: pinchRef.current.relX,
+          relY: pinchRef.current.relY,
+        });
+      } else if (e.touches.length === 1 && lastTapRef.current) {
+        const t = e.touches[0];
+        if (Math.hypot(t.clientX - lastTapRef.current.x, t.clientY - lastTapRef.current.y) > 14) {
+          lastTapRef.current = null;
+        }
+      }
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2 && pinchRef.current) {
+        pinchRef.current = null;
+        const fit = fitScaleFor(el, naturalSizeRef.current, Boolean(fileRef.current));
+        if (typeof zoomRef.current === "number" && zoomRef.current <= fit * 1.05) {
+          applyZoomRef.current("fit");
+        }
+      }
+    };
+
     el.addEventListener("wheel", handleWheel, { passive: false });
-    return () => el.removeEventListener("wheel", handleWheel);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, naturalSize.width]);
+    el.addEventListener("touchstart", handleTouchStart, { passive: false });
+    el.addEventListener("touchmove", handleTouchMove, { passive: false });
+    el.addEventListener("touchend", handleTouchEnd);
+    el.addEventListener("touchcancel", handleTouchEnd);
+    return () => {
+      el.removeEventListener("wheel", handleWheel);
+      el.removeEventListener("touchstart", handleTouchStart);
+      el.removeEventListener("touchmove", handleTouchMove);
+      el.removeEventListener("touchend", handleTouchEnd);
+      el.removeEventListener("touchcancel", handleTouchEnd);
+    };
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -439,6 +649,7 @@ export default function Workspace({
     setBrushMode(false);
     setStage("demo");
     setZoom("fit");
+    setNaturalSize({ width: 1024, height: 602 });
     setStatus("Contoh hasil — unggah foto Anda untuk mulai.");
     setDimensions("");
   }
@@ -923,8 +1134,9 @@ export default function Workspace({
               ref={preview}
               onPointerDown={(e) => {
                 if (
-                  e.target instanceof Element &&
-                  e.target.closest(".split-line, .split-handle, button, a")
+                  e.pointerType === "touch" ||
+                  (e.target instanceof Element &&
+                    e.target.closest(".split-line, .split-handle, button, a"))
                 ) {
                   return;
                 }
@@ -958,41 +1170,28 @@ export default function Workspace({
               onPointerCancel={() => {
                 isPanning.current = false;
               }}
-              onTouchStart={(e) => {
-                if (e.touches.length === 2) {
-                  touchDist.current = Math.hypot(
-                    e.touches[0].clientX - e.touches[1].clientX,
-                    e.touches[0].clientY - e.touches[1].clientY,
-                  );
-                  touchZoomStart.current = zoom === "fit" ? fitScale() : zoom;
+              onDoubleClick={(e) => {
+                if (brushMode) return;
+                if (
+                  e.target instanceof Element &&
+                  e.target.closest(".split-line, .split-handle, button, a")
+                ) {
+                  return;
                 }
-              }}
-              onTouchMove={(e) => {
-                if (e.touches.length === 2 && touchDist.current !== null) {
-                  const dist = Math.hypot(
-                    e.touches[0].clientX - e.touches[1].clientX,
-                    e.touches[0].clientY - e.touches[1].clientY,
-                  );
-                  const scale = dist / touchDist.current;
-                  const newZoom = Math.max(
-                    0.1,
-                    Math.min(
-                      3,
-                      Math.round(touchZoomStart.current * scale * 10) / 10,
-                    ),
-                  );
-                  setZoom(newZoom);
+                if (zoom === "fit") {
+                  applyZoom(Math.min(4, Math.max(1, fitScale() * 2)), e.clientX, e.clientY);
+                } else {
+                  applyZoom("fit");
                 }
-              }}
-              onTouchEnd={() => {
-                touchDist.current = null;
               }}
             >
               <div
                 ref={imagePlaneRef}
                 className="image-plane"
                 style={
-                  zoom !== "fit" && file
+                  zoom !== "fit" &&
+                    naturalSize.width > 0 &&
+                    naturalSize.height > 0
                     ? {
                       width: naturalSize.width * zoom,
                       height: naturalSize.height * zoom,
@@ -1044,7 +1243,19 @@ export default function Workspace({
                     clipPath: `inset(0 ${hasResult ? 100 - split : 0}% 0 0)`,
                   }}
                 >
-                  <img src={originalUrl} alt={t("Gambar sebelum latar dihapus")} />
+                  <img
+                    src={originalUrl}
+                    alt={t("Gambar sebelum latar dihapus")}
+                    onLoad={(e) => {
+                      const img = e.currentTarget;
+                      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                        setNaturalSize({
+                          width: img.naturalWidth,
+                          height: img.naturalHeight,
+                        });
+                      }
+                    }}
+                  />
                 </div>
                 {stage === "processing" && (
                   <div className="processing-cover" aria-hidden="true">
@@ -1121,7 +1332,7 @@ export default function Workspace({
               />
             )}
             <div className="preview-tools">
-              {file && (
+              {(file || zoom !== "fit") && (
                 <div
                   className="zoom-tools"
                   role="group"
@@ -1130,36 +1341,36 @@ export default function Workspace({
                   <button
                     type="button"
                     aria-pressed={zoom === "fit"}
-                    onClick={() => setZoom("fit")}
+                    onClick={() => applyZoom("fit")}
                   >
                     {t("Pas ke layar")}
                   </button>
                   <button
                     type="button"
                     aria-pressed={zoom === 1}
-                    onClick={() => setZoom(1)}
+                    onClick={() => applyZoom(1)}
                   >
                     100%
                   </button>
                   <button
                     type="button"
                     aria-label={t("Perbesar gambar")}
-                    onClick={() =>
-                      setZoom((current) =>
-                        Math.min(3, (current === "fit" ? fitScale() : current) + 0.25),
-                      )
-                    }
+                    onClick={() => {
+                      const cur = zoom === "fit" ? fitScale() : zoom;
+                      applyZoom(Math.min(4, cur + 0.25));
+                    }}
                   >
                     +
                   </button>
                   <button
                     type="button"
                     aria-label={t("Perkecil gambar")}
-                    onClick={() =>
-                      setZoom((current) =>
-                        Math.max(0.1, (current === "fit" ? fitScale() : current) - 0.25),
-                      )
-                    }
+                    onClick={() => {
+                      const fit = fitScale();
+                      const cur = zoom === "fit" ? fit : zoom;
+                      const next = cur - 0.25;
+                      applyZoom(next <= fit * 1.05 ? "fit" : next);
+                    }}
                   >
                     −
                   </button>

@@ -1608,13 +1608,20 @@ main {
 }
 
 .preview-frame.zoomed {
+    display: flex;
     overflow: auto;
+    -webkit-overflow-scrolling: touch;
     touch-action: pan-x pan-y !important
+}
+
+.preview-frame.zoomed .image-plane {
+    margin: auto;
+    flex-shrink: 0
 }
 
 .zoomed .original-layer img,
 .zoomed .result-image {
-    object-fit: fill !important
+    object-fit: contain !important
 }
 
 .preview-label {
