@@ -345,13 +345,16 @@ a {
 }
 
 .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
     height: 67px;
     border-bottom: 1px solid #dedde6;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 clamp(24px, 3.1vw, 48px);
-    background: rgba(255, 255, 255, .55)
+    background: #ffffff
 }
 
 .brand {
