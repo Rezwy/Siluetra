@@ -55,6 +55,7 @@ export const EN: Record<string, string> = {
   "Profil Akun": "Account Profile",
   "Mulai": "Start",
   "Hapus latar foto ·": "Remove photo background ·",
+  "PNG tanpa kompresi": "Uncompressed PNG",
   "Akun Google gratis": "Free Google account",
   "Beta terbatas": "Limited beta",
   "Gambar Anda. Tanpa Latar.": "Your Image. No Background.",

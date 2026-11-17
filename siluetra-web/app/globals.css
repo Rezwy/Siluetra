@@ -421,15 +421,45 @@ main {
 .hero-kicker {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    background: #f0eef7;
-    border: 1px solid #dfdce9;
-    border-radius: 99px;
-    padding: 5px 11px;
-    color: #555369;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 0;
+    padding: 0 0 10px;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid #e6e3f0;
+    border-radius: 0;
+    color: #575366;
     font-family: var(--font-satoshi), sans-serif;
-    font-size: 10px;
-    letter-spacing: .075em
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -.005em
+}
+
+.alpha-mark {
+    width: 11px;
+    height: 11px;
+    flex: none;
+    border-radius: 2px;
+    border: 1px solid #c7bfe2;
+    background-color: #ebe7f7;
+    background-image: conic-gradient(#554a8d 90deg, transparent 90deg 180deg, #554a8d 180deg 270deg, transparent 270deg)
+}
+
+.hero-kicker-tag {
+    color: #463a7d;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .085em;
+    text-transform: uppercase
+}
+
+.hero-kicker-sep {
+    width: 1px;
+    height: 11px;
+    background: #d5d0e3;
+    flex: none
 }
 
 .live-dot,
@@ -1310,12 +1340,6 @@ main {
     overflow-wrap: break-word
 }
 
-.hero-kicker {
-    font: 500 14px inherit;
-    letter-spacing: .015em;
-    margin: 0
-}
-
 .workspace {
     max-width: 1120px;
     display: grid;
@@ -1832,10 +1856,15 @@ main {
     }
 
     .hero-kicker {
-        font-size: 13px;
-        letter-spacing: 0;
+        font-size: 12px;
+        gap: 8px;
+        padding-bottom: 8px;
         max-width: 100%;
         white-space: normal
+    }
+
+    .hero-kicker-tag {
+        font-size: 10.5px
     }
 
     .workspace {
@@ -2030,10 +2059,6 @@ main {
 @media(max-width:680px) {
     .hero-description {
         font-size: 17px
-    }
-
-    .hero-kicker {
-        font-size: 13px
     }
 }
 
@@ -2533,10 +2558,12 @@ main {
 }
 .studio-badge {
     font: 600 11px var(--font-satoshi), sans-serif;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: #e4def8;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: #f3f1fa;
+    border: 1px solid #dfd9f0;
     color: #4a3d86;
+    letter-spacing: .02em;
     white-space: nowrap !important;
     flex-shrink: 0 !important;
     line-height: 1.3;

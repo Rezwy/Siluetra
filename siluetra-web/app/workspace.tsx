@@ -29,7 +29,7 @@ export function Icon({
   name,
   size = 18,
 }: {
-  name: "upload" | "download" | "sparkle" | "check" | "grid" | "arrow" | "user" | "brush" | "eraser" | "undo";
+  name: "upload" | "download" | "sparkle" | "cutout" | "layers" | "loupe" | "check" | "grid" | "arrow" | "user" | "brush" | "eraser" | "undo";
   size?: number;
 }) {
   const paths = {
@@ -49,6 +49,25 @@ export function Icon({
       <>
         <path d="m12 2 1.7 6.3L20 10l-6.3 1.7L12 18l-1.7-6.3L4 10l6.3-1.7L12 2Z" />
         <path d="m19 17 .5 1.5L21 19l-1.5.5L19 21l-.5-1.5L17 19l1.5-.5L19 17Z" />
+      </>
+    ),
+    cutout: (
+      <>
+        <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+        <circle cx="12" cy="9.5" r="2.5" />
+        <path d="M7.5 17.5a4.5 4.5 0 0 1 9 0" />
+      </>
+    ),
+    layers: (
+      <>
+        <rect x="4" y="4" width="11" height="11" rx="2" />
+        <path d="M9 15v3a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-3" />
+      </>
+    ),
+    loupe: (
+      <>
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m15.5 15.5 4.5 4.5" />
       </>
     ),
     check: <path d="m5 12 4 4L19 6" />,
@@ -880,8 +899,10 @@ export default function Workspace({
       <main id="top">
         <section className="hero" aria-labelledby="hero-title">
           <p className="hero-kicker">
-            <span className="live-dot" /> {t("Hapus latar foto ·")}{" "}
-            {publicAccess ? t("Akun Google gratis") : t("Beta terbatas")}
+            <span className="alpha-mark" aria-hidden="true" />
+            <span className="hero-kicker-tag">{t("PNG tanpa kompresi")}</span>
+            <span className="hero-kicker-sep" aria-hidden="true" />
+            <span>{publicAccess ? t("Akun Google gratis") : t("Beta terbatas")}</span>
           </p>
           <h1 id="hero-title">{t("Gambar Anda. Tanpa Latar.")}</h1>
           <p className="hero-description">
@@ -1030,7 +1051,7 @@ export default function Workspace({
                   </>
                 ) : (
                   <>
-                    <Icon name="sparkle" size={19} />
+                    <Icon name="cutout" size={19} />
                     {stage === "processing"
                       ? t("Memproses...")
                       : file
@@ -1226,7 +1247,7 @@ export default function Workspace({
                   ) : (
                     <div className="preview-pending">
                       <Icon
-                        name={stage === "processing" ? "sparkle" : "upload"}
+                        name={stage === "processing" ? "cutout" : "upload"}
                         size={32}
                       />
                       <span>
@@ -1411,7 +1432,7 @@ export default function Workspace({
             <div className="studio-panel" hidden={stage !== "complete"}>
               <div className="studio-head">
                 <span className="studio-title">
-                  <Icon name="sparkle" size={15} /> {t("Studio Siluetra")}
+                  <Icon name="layers" size={15} /> {t("Studio Siluetra")}
                 </span>
                 <span className="studio-badge">{t("Di perangkat Anda")}</span>
               </div>
@@ -1516,7 +1537,7 @@ export default function Workspace({
         >
           <article>
             <span className="feature-glyph" aria-hidden="true">
-              <Icon name="sparkle" />
+              <Icon name="loupe" />
             </span>
             <h2>{t("Periksa detail tepi")}</h2>
             <p>
