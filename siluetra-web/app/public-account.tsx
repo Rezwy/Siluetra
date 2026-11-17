@@ -1,6 +1,7 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- Google OAuth avatar uses direct URL with onError initial fallback */
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n";
 
 function GoogleLogo({ size = 18 }: { size?: number }) {
@@ -26,6 +27,44 @@ function GoogleLogo({ size = 18 }: { size?: number }) {
   );
 }
 
+export type AccountProfile = {
+  email: string | null;
+  avatarUrl: string | null;
+};
+
+export function AccountAvatar({
+  avatarUrl,
+  email,
+  fallback = null,
+}: {
+  avatarUrl: string | null;
+  email: string | null;
+  fallback?: ReactNode;
+}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const initial = email?.trim().charAt(0).toUpperCase() || "";
+
+  if (avatarUrl && failedUrl !== avatarUrl) {
+    return (
+      <img
+        className="nav-profile-avatar"
+        src={avatarUrl}
+        alt=""
+        referrerPolicy="no-referrer"
+        onError={() => setFailedUrl(avatarUrl)}
+      />
+    );
+  }
+  if (initial) {
+    return (
+      <span className="nav-profile-initial" aria-hidden="true">
+        {initial}
+      </span>
+    );
+  }
+  return <>{fallback}</>;
+}
+
 export default function PublicAccount({
   onAuthChange,
   quotaLimits,
@@ -33,7 +72,7 @@ export default function PublicAccount({
   revision,
   beforeSignIn,
 }: {
-  onAuthChange: (signedIn: boolean) => void;
+  onAuthChange: (signedIn: boolean, profile?: AccountProfile) => void;
   quotaLimits: { perAccount: number; global: number };
   processing: boolean;
   revision: number;
@@ -41,6 +80,7 @@ export default function PublicAccount({
 }) {
   const { lang, t } = useLang();
   const [email, setEmail] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [usage, setUsage] = useState<{
     account: { remaining: number; limit: number; resetsAt: number | null };
     shared: { remaining: number; limit: number; resetsAt: number | null };
@@ -51,8 +91,16 @@ export default function PublicAccount({
 
   const requestVersion = useRef(0);
   const onAuthChangeRef = useRef(onAuthChange);
-  const lastSignedInRef = useRef<boolean | null>(null);
+  const lastAuthStateRef = useRef<string | null>(null);
   const cleanedUrlRef = useRef(false);
+
+  const notifyAuthChange = (signedIn: boolean, profile: AccountProfile) => {
+    const signature = `${signedIn}|${profile.email ?? ""}|${profile.avatarUrl ?? ""}`;
+    if (lastAuthStateRef.current !== signature) {
+      lastAuthStateRef.current = signature;
+      onAuthChangeRef.current(signedIn, profile);
+    }
+  };
 
   useEffect(() => {
     onAuthChangeRef.current = onAuthChange;
@@ -86,20 +134,17 @@ export default function PublicAccount({
         }
 
         const signedIn = data.authenticated === true;
-        setEmail(signedIn ? data.email : null);
+        const nextEmail = signedIn && typeof data.email === "string" ? data.email : null;
+        const nextAvatarUrl = signedIn && typeof data.avatarUrl === "string" ? data.avatarUrl : null;
+        setEmail(nextEmail);
+        setAvatarUrl(nextAvatarUrl);
         setUsage(signedIn ? data.usage : null);
-
-        if (lastSignedInRef.current !== signedIn) {
-          lastSignedInRef.current = signedIn;
-          onAuthChangeRef.current(signedIn);
-        }
+        notifyAuthChange(signedIn, { email: nextEmail, avatarUrl: nextAvatarUrl });
       } catch (error) {
         if (controller.signal.aborted || version !== requestVersion.current) return;
         setEmail(null);
-        if (lastSignedInRef.current !== false) {
-          lastSignedInRef.current = false;
-          onAuthChangeRef.current(false);
-        }
+        setAvatarUrl(null);
+        notifyAuthChange(false, { email: null, avatarUrl: null });
         setMessage(
           error instanceof Error
             ? error.message
@@ -140,11 +185,9 @@ export default function PublicAccount({
       const response = await fetch("/api/session", { method: "DELETE" });
       if (!response.ok) throw new Error("Gagal keluar.");
       setEmail(null);
+      setAvatarUrl(null);
       setUsage(null);
-      if (lastSignedInRef.current !== false) {
-        lastSignedInRef.current = false;
-        onAuthChangeRef.current(false);
-      }
+      notifyAuthChange(false, { email: null, avatarUrl: null });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Gagal keluar. Coba lagi.");
     } finally {
@@ -172,14 +215,14 @@ export default function PublicAccount({
         <div className="account-user-card">
           <div className="account-user-info">
             <span className="account-avatar-initial" aria-hidden="true">
-              {email.charAt(0).toUpperCase()}
+              <AccountAvatar avatarUrl={avatarUrl} email={email} />
             </span>
             <div className="account-meta">
               <span className="account-email-text" title={email}>
                 {email}
               </span>
               <span className="account-badge-sub">
-                <span className="live-dot-mini" aria-hidden="true" />
+                <GoogleLogo size={12} />
                 {t("Akun Google aktif")}
               </span>
             </div>
@@ -191,22 +234,7 @@ export default function PublicAccount({
             onClick={signOut}
             title={t("Keluar dari akun")}
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-            <span>{busy ? t("Keluar...") : t("Keluar")}</span>
+            {busy ? t("Keluar...") : t("Keluar")}
           </button>
         </div>
       ) : (

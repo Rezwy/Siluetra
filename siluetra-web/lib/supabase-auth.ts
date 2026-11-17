@@ -14,11 +14,31 @@ export function createCookieAuthClient(
   });
 }
 
+function safeAvatarUrl(metadata: Record<string, unknown> | undefined): string | null {
+  if (!metadata) return null;
+  for (const candidate of [metadata.avatar_url, metadata.picture]) {
+    if (typeof candidate !== "string") continue;
+    const trimmed = candidate.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "https:") return parsed.toString();
+    } catch {
+      /* ignore malformed avatar URLs */
+    }
+  }
+  return null;
+}
+
 // Only server-validated users may become quota identities. Never trust a user
 // decoded from a cookie, getSession(), or client-supplied profile metadata.
 export function googleAccount(user: User | null) {
   if (!user?.id || !user.email || !user.email_confirmed_at || !user.identities?.some(identity => identity.provider === "google")) return null;
-  return { identity: `supabase:${user.id}`, email: user.email };
+  return {
+    identity: `supabase:${user.id}`,
+    email: user.email,
+    avatarUrl: safeAvatarUrl(user.user_metadata as Record<string, unknown> | undefined),
+  };
 }
 
 export async function verifiedGoogleAccount(client: SupabaseClient) {

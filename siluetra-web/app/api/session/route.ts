@@ -14,7 +14,13 @@ export async function GET(request: Request) {
       const account = await verifiedGoogleAccount(await createRouteAuthClient());
       let usage = null;
       if (account) { try { usage = await quotaSnapshot(account.identity); } catch { /* Auth remains valid when the usage display is unavailable. Inference still fails closed. */ } }
-      return reply({ authenticated: Boolean(account), mode: "public", email: account?.email ?? null, usage });
+      return reply({
+        authenticated: Boolean(account),
+        mode: "public",
+        email: account?.email ?? null,
+        avatarUrl: account?.avatarUrl ?? null,
+        usage,
+      });
     } catch { return reply({ message: "Tidak dapat memeriksa akun. Coba lagi." }, 503); }
   }
   return reply({ authenticated: Boolean(sessionIdentity(request)) });

@@ -94,3 +94,19 @@ test("auth config rejects credential-bearing URLs and secret keys in the publish
     if (priorKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = priorKey;
   }
 });
+
+test("googleAccount extracts only https Google avatar URLs from user metadata", () => {
+  assert.equal(googleAccount(user).avatarUrl, null);
+  assert.equal(
+    googleAccount({ ...user, user_metadata: { avatar_url: "https://lh3.googleusercontent.com/a/photo" } }).avatarUrl,
+    "https://lh3.googleusercontent.com/a/photo",
+  );
+  assert.equal(
+    googleAccount({ ...user, user_metadata: { picture: "https://lh3.googleusercontent.com/a/fallback" } }).avatarUrl,
+    "https://lh3.googleusercontent.com/a/fallback",
+  );
+  assert.equal(
+    googleAccount({ ...user, user_metadata: { avatar_url: "javascript:alert(1)", picture: "http://insecure.example/a.png" } }).avatarUrl,
+    null,
+  );
+});

@@ -15,7 +15,7 @@ import {
   MAX_FILE_BYTES,
 } from "@/lib/image-limits";
 import Link from "next/link";
-import PublicAccount from "./public-account";
+import PublicAccount, { AccountAvatar, type AccountProfile } from "./public-account";
 import { useLang } from "@/lib/i18n";
 import { useBrushController, BrushCanvas, BrushToolbar } from "./brush-editor";
 import { savePendingPhoto, takePendingPhoto } from "@/lib/pending-photo";
@@ -29,7 +29,7 @@ export function Icon({
   name,
   size = 18,
 }: {
-  name: "upload" | "download" | "sparkle" | "cutout" | "layers" | "loupe" | "check" | "grid" | "arrow" | "user" | "brush" | "eraser" | "undo";
+  name: "upload" | "download" | "sparkle" | "cutout" | "layers" | "loupe" | "lock" | "replace" | "check" | "grid" | "arrow" | "user" | "brush" | "eraser" | "undo";
   size?: number;
 }) {
   const paths = {
@@ -68,6 +68,20 @@ export function Icon({
       <>
         <circle cx="10.5" cy="10.5" r="6.5" />
         <path d="m15.5 15.5 4.5 4.5" />
+      </>
+    ),
+    lock: (
+      <>
+        <rect x="4" y="11" width="16" height="9" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </>
+    ),
+    replace: (
+      <>
+        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+        <path d="M16 16h5v5" />
       </>
     ),
     check: <path d="m5 12 4 4L19 6" />,
@@ -205,6 +219,10 @@ export default function Workspace({
 }) {
   const { lang, setLang, t } = useLang();
   const [authenticated, setAuthenticated] = useState(false);
+  const [accountProfile, setAccountProfile] = useState<AccountProfile>({
+    email: null,
+    avatarUrl: null,
+  });
   const [accessCode, setAccessCode] = useState("");
   const [accessMessage, setAccessMessage] = useState(
     publicAccess ? "" : "Masukkan kode undangan untuk mulai memproses.",
@@ -879,10 +897,17 @@ export default function Workspace({
               className="nav-profile-btn"
               onClick={() => setShowProfileModal(true)}
               aria-label={t("Buka detail akun dan kuota")}
-              title={t("Profil Akun")}
+              title={
+                accountProfile.email
+                  ? `${t("Profil Akun")} (${accountProfile.email})`
+                  : t("Profil Akun")
+              }
             >
-              <Icon name="user" size={19} />
-              <span className="profile-active-dot" aria-hidden="true" />
+              <AccountAvatar
+                avatarUrl={accountProfile.avatarUrl}
+                email={accountProfile.email}
+                fallback={<Icon name="user" size={19} />}
+              />
             </button>
           ) : (
             <button
@@ -1016,11 +1041,13 @@ export default function Workspace({
                 </div>
                 {file && (
                   <button
-                    className="text-button"
+                    type="button"
+                    className="change-photo-btn"
                     disabled={stage === "processing"}
                     onClick={() => fileInput.current?.click()}
                   >
-                    {t("Pilih foto lain")}
+                    <Icon name="replace" size={15} />
+                    <span>{t("Pilih foto lain")}</span>
                   </button>
                 )}
               </div>
@@ -1432,9 +1459,15 @@ export default function Workspace({
             <div className="studio-panel" hidden={stage !== "complete"}>
               <div className="studio-head">
                 <span className="studio-title">
-                  <Icon name="layers" size={15} /> {t("Studio Siluetra")}
+                  <span className="studio-title-icon" aria-hidden="true">
+                    <Icon name="layers" size={14} />
+                  </span>
+                  {t("Studio Siluetra")}
                 </span>
-                <span className="studio-badge">{t("Di perangkat Anda")}</span>
+                <span className="studio-badge">
+                  <Icon name="lock" size={11} />
+                  <span>{t("Di perangkat Anda")}</span>
+                </span>
               </div>
               <div className="studio-body">
                 <div className="studio-group" role="group" aria-label={t("Warna latar")}>
@@ -1456,7 +1489,7 @@ export default function Workspace({
                     ))}
                     <label
                       className={`studio-swatch studio-custom ${studioBg === "custom" ? "selected" : ""}`}
-                      style={{ background: studioCustom }}
+                      style={studioBg === "custom" ? { background: studioCustom } : undefined}
                       title={t("Warna kustom")}
                     >
                       <input
@@ -1652,8 +1685,13 @@ export default function Workspace({
             {publicAccess ? (
               publicConfigured ? (
                 <PublicAccount
-                  onAuthChange={(signedIn) => {
+                  onAuthChange={(signedIn, profile) => {
                     setAuthenticated(signedIn);
+                    setAccountProfile(
+                      signedIn
+                        ? (profile ?? { email: null, avatarUrl: null })
+                        : { email: null, avatarUrl: null },
+                    );
                     // Tutup modal profil secara instan jika pengguna logout
                     if (!signedIn) {
                       setShowProfileModal(false);
