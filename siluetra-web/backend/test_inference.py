@@ -48,6 +48,46 @@ class InferenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-finite"):
             predict_mask(Image.new("RGB", (2, 2), "black"), FakeSession(output))
 
+    def test_uncertain_background_colored_patch_attached_to_subject_is_removed(self):
+        pixels = np.full((1024, 1024, 3), 255, dtype=np.uint8)
+        pixels[300:700, 300:700] = (200, 30, 30)          # subjek merah
+        pixels[300:700, 700:1024] = (120, 180, 235)       # patch langit menempel ke subjek & tepi kanan
+        coverage = np.full((1024, 1024), 0.02, dtype=np.float32)
+        coverage[300:700, 300:700] = 0.98
+        coverage[300:700, 700:1024] = 0.4                 # model ragu pada patch
+        logits = np.log(coverage / (1.0 - coverage)).astype(np.float32).reshape(1, 1, 1024, 1024)
+
+        mask = predict_mask(Image.fromarray(pixels), FakeSession(logits))
+
+        self.assertGreater(mask.getpixel((500, 500)), 250)
+        self.assertEqual(mask.getpixel((900, 500)), 0)
+        self.assertEqual(mask.getpixel((100, 100)), 0)
+
+    def test_uncertain_patch_with_subject_like_color_is_kept(self):
+        pixels = np.full((1024, 1024, 3), 255, dtype=np.uint8)
+        pixels[300:700, 300:700] = (200, 30, 30)
+        pixels[300:700, 700:850] = (190, 40, 40)          # warna subjek, bukan warna latar
+        coverage = np.full((1024, 1024), 0.02, dtype=np.float32)
+        coverage[300:700, 300:700] = 0.98
+        coverage[300:700, 700:850] = 0.4
+        logits = np.log(coverage / (1.0 - coverage)).astype(np.float32).reshape(1, 1, 1024, 1024)
+
+        mask = predict_mask(Image.fromarray(pixels), FakeSession(logits))
+
+        self.assertGreater(mask.getpixel((780, 500)), 30)
+
+    def test_white_subject_on_white_background_is_not_eroded(self):
+        pixels = np.full((1024, 1024, 3), 255, dtype=np.uint8)
+        coverage = np.full((1024, 1024), 0.02, dtype=np.float32)
+        coverage[300:700, 300:700] = 0.97
+        coverage[300:700, 700:850] = 0.4
+        logits = np.log(coverage / (1.0 - coverage)).astype(np.float32).reshape(1, 1, 1024, 1024)
+
+        mask = predict_mask(Image.fromarray(pixels), FakeSession(logits))
+
+        self.assertGreater(mask.getpixel((500, 500)), 250)
+        self.assertGreater(mask.getpixel((780, 500)), 30)
+
 
 if __name__ == "__main__":
     unittest.main()

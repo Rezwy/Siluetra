@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { proxyImage as rawProxyImage } from "../lib/modal-proxy.ts";
-import { applyAlphaMask } from "../lib/alpha-mask.ts";
+import { applyAlphaMask, defringeRgba } from "../lib/alpha-mask.ts";
 
 const image_base64 = readFileSync(new URL("../public/stitch-sample-3.jpg", import.meta.url)).toString("base64");
 const mask_base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAG7buVgAAAABJRU5ErkJggg==";
@@ -64,6 +64,22 @@ test("mask composition preserves RGB and source transparency, including soft edg
   applyAlphaMask(original, mask);
   assert.deepEqual([...original], [10, 20, 30, 0, 40, 50, 60, 64, 70, 80, 90, 0]);
   assert.throws(() => applyAlphaMask(original, new Uint8ClampedArray(4)));
+});
+
+test("defringeRgba strips background halo from edge pixels without altering solid or transparent pixels", () => {
+  // Baris konteks atas (solid merah), baris tengah (tepi terkena halo putih), baris bawah (latar transparan).
+  const src = new Uint8ClampedArray([
+    200, 30, 30, 255,   200, 30, 30, 255,
+    228, 142, 142, 128, 255, 255, 255, 0,
+    255, 255, 255, 0,   255, 255, 255, 0,
+  ]);
+  const dst = new Uint8ClampedArray(2 * 1 * 4);
+  defringeRgba(src, dst, 2, 3, 1, 1, 2);
+  // Piksel tepi (128 alpha) ditarik mendekati merah solid, alpha tetap 128.
+  assert.ok(dst[0] < 210 && dst[1] < 50 && dst[2] < 50);
+  assert.equal(dst[3], 128);
+  // Piksel transparan tetap tidak berubah.
+  assert.deepEqual([...dst.slice(4, 8)], [255, 255, 255, 0]);
 });
 
 test("quota gate runs only after validation and blocks inference without upstream fetch", async () => {

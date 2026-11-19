@@ -29,7 +29,7 @@ export function Icon({
   name,
   size = 18,
 }: {
-  name: "upload" | "download" | "sparkle" | "cutout" | "layers" | "loupe" | "lock" | "replace" | "check" | "grid" | "arrow" | "user" | "brush" | "eraser" | "undo";
+  name: "upload" | "download" | "sparkle" | "cutout" | "layers" | "loupe" | "replace" | "check" | "grid" | "arrow" | "user" | "brush" | "eraser" | "undo";
   size?: number;
 }) {
   const paths = {
@@ -68,12 +68,6 @@ export function Icon({
       <>
         <circle cx="10.5" cy="10.5" r="6.5" />
         <path d="m15.5 15.5 4.5 4.5" />
-      </>
-    ),
-    lock: (
-      <>
-        <rect x="4" y="11" width="16" height="9" rx="2" />
-        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
       </>
     ),
     replace: (
@@ -1463,10 +1457,6 @@ export default function Workspace({
                     <Icon name="layers" size={14} />
                   </span>
                   {t("Studio Siluetra")}
-                </span>
-                <span className="studio-badge">
-                  <Icon name="lock" size={11} />
-                  <span>{t("Di perangkat Anda")}</span>
                 </span>
               </div>
               <div className="studio-body">

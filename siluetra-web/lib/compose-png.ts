@@ -1,9 +1,19 @@
-import { applyAlphaMask } from "./alpha-mask";
+import { applyAlphaMask, defringeRgba } from "./alpha-mask";
 import { assertImageSize, stripeRegions } from "./image-limits";
 
 type ChromaType = "green" | "blue" | "none";
 
 const STRIPE_CHUNK_HEIGHT = 512;
+
+function defringeRadius(width: number, height: number) {
+  return Math.min(8, Math.max(2, Math.round(Math.max(width, height) / 350)));
+}
+
+function defringeStripe(source: ImageData, width: number, offset: number, rowsOut: number, radius: number): ImageData {
+  const out = new ImageData(width, rowsOut);
+  defringeRgba(source.data, out.data, width, source.height, offset, rowsOut, radius);
+  return out;
+}
 
 function detectChromaBackground(img: HTMLImageElement): ChromaType {
   const thumb = document.createElement("canvas");
@@ -53,31 +63,41 @@ export async function composePng(
   assertImageSize(width, height);
 
   const chroma = detectChromaBackground(original);
+  // Defringe hanya untuk latar biasa; mode chroma-key sudah punya despill sendiri.
+  const radius = chroma === "none" ? defringeRadius(width, height) : 0;
 
   const output = document.createElement("canvas");
   const strip = document.createElement("canvas");
+  const sourceStrip = document.createElement("canvas");
   output.width = width;
   output.height = height;
   strip.width = width;
+  sourceStrip.width = width;
   // Alokasi strip ditingkatkan ke 512px untuk meminimalkan re-alokasi context kanvas
   strip.height = Math.min(STRIPE_CHUNK_HEIGHT, height);
+  sourceStrip.height = strip.height;
 
   try {
     const ctx = output.getContext("2d", { willReadFrequently: true });
     const maskCtx = strip.getContext("2d", { willReadFrequently: true });
-    if (!ctx || !maskCtx) throw new Error("Canvas tidak tersedia.");
-
-    ctx.drawImage(original, 0, 0);
+    const sourceCtx = sourceStrip.getContext("2d", { willReadFrequently: true });
+    if (!ctx || !maskCtx || !sourceCtx) throw new Error("Canvas tidak tersedia.");
 
     let processedHeightSinceYield = 0;
 
     for (const region of stripeRegions(width, height)) {
       signal.throwIfAborted();
-      maskCtx.clearRect(0, 0, strip.width, strip.height);
+      // Baris konteks di atas/bawah stripe agar defringe tidak terputus di batas stripe.
+      const top = Math.max(0, region.y - radius);
+      const bottom = Math.min(height, region.y + region.height + radius);
+      const rows = bottom - top;
 
-      maskCtx.drawImage(mask, 0, -region.y, width, height);
-      const pixels = ctx.getImageData(0, region.y, width, region.height);
-      const coverage = maskCtx.getImageData(0, 0, width, region.height);
+      sourceCtx.clearRect(0, 0, sourceStrip.width, sourceStrip.height);
+      sourceCtx.drawImage(original, 0, top, width, rows, 0, 0, width, rows);
+      maskCtx.clearRect(0, 0, strip.width, strip.height);
+      maskCtx.drawImage(mask, 0, -top, width, height);
+      const pixels = sourceCtx.getImageData(0, 0, width, rows);
+      const coverage = maskCtx.getImageData(0, 0, width, rows);
 
       if (chroma !== "none") {
         const p = pixels.data;
@@ -122,7 +142,12 @@ export async function composePng(
       }
 
       applyAlphaMask(pixels.data, coverage.data);
-      ctx.putImageData(pixels, 0, region.y);
+      const offset = region.y - top;
+      const stripe =
+        radius > 0
+          ? defringeStripe(pixels, width, offset, region.height, radius)
+          : pixels;
+      ctx.putImageData(stripe, 0, region.y);
 
       // Throttling: Beri jeda ke UI thread hanya setiap ~512px, bukan di tiap stripe kecil
       processedHeightSinceYield += region.height;
@@ -146,5 +171,6 @@ export async function composePng(
     );
   } finally {
     output.width = output.height = strip.width = strip.height = 1;
+    sourceStrip.width = sourceStrip.height = 1;
   }
 }
